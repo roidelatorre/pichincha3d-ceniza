@@ -1,0 +1,46 @@
+[
+  {
+    "archivo": "PNG/01-hatchback-quemado.png",
+    "ancho": 437,
+    "alto": 336,
+    "recorte_original": [
+      33,
+      98,
+      437,
+      336
+    ]
+  },
+  {
+    "archivo": "PNG/02-sedan-abandonado.png",
+    "ancho": 471,
+    "alto": 321,
+    "recorte_original": [
+      542,
+      107,
+      471,
+      321
+    ]
+  },
+  {
+    "archivo": "PNG/03-furgon-abandonado.png",
+    "ancho": 473,
+    "alto": 417,
+    "recorte_original": [
+      19,
+      563,
+      473,
+      417
+    ]
+  },
+  {
+    "archivo": "PNG/04-compacto-abandonado.png",
+    "ancho": 448,
+    "alto": 343,
+    "recorte_original": [
+      551,
+      608,
+      448,
+      343
+    ]
+  }
+]

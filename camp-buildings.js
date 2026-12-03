@@ -1,0 +1,136 @@
+/* Architectural detail for the four Oroño frontages facing the camp.
+   Original parcel footprints and collision volumes are retained. */
+function buildCampBuildings({T,GU,scene,lots,doors,origin}){
+ const selected=lots.filter(l=>l.pu>origin-59&&l.pv>15&&l.pv<130);
+ const root=new T.Group();root.name='Frentes del campamento';scene.add(root);
+ const modern=new T.Group(),ruins=new T.Group();root.add(modern,ruins);
+ const loader=new T.TextureLoader(),maps={};
+ for(const [name,file] of [['stone','limestone'],['brick','exposed-brick'],['plaster','lime']]){const t=loader.load('fuentes/rosario-facades-v1/'+file+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;maps[name]=t;}
+ const colors=new Map(),material=(color,map)=>{const key=color+':'+(map||'');if(!colors.has(key))colors.set(key,new T.MeshLambertMaterial({color,map:map?maps[map]:null}));return colors.get(key);};
+ const noise=(a,b)=>{const n=Math.sin(a*113.1+b*47.7)*43758.5453;return n-Math.floor(n);};
+ function canvasMap(draw,size=512){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
+ const terrace=canvasMap((c,n)=>{c.fillStyle='#a09a86';c.fillRect(0,0,n,n);for(let k=0;k<6500;k++){c.fillStyle=k%2?'#ddd1b429':'#403e3233';c.fillRect(noise(k,2)*n,noise(k,5)*n,1,1);}c.strokeStyle='#585e514f';c.lineWidth=2;for(let k=0;k<=n;k+=64){c.beginPath();c.moveTo(k,0);c.lineTo(k,n);c.moveTo(0,k);c.lineTo(n,k);c.stroke();}c.lineWidth=1;c.strokeStyle='#504d3d90';for(let k=0;k<13;k++){let x=noise(k,8)*n,y=noise(k,9)*n;c.beginPath();c.moveTo(x,y);for(let j=0;j<5;j++){x+=(noise(k,j+20)-.5)*30;y+=noise(k,j+31)*18;c.lineTo(x,y);}c.stroke();}});
+ const tar=canvasMap((c,n)=>{c.fillStyle='#555e58';c.fillRect(0,0,n,n);for(let k=0;k<4500;k++){c.fillStyle=k%2?'#a6ab9130':'#1f302c30';c.fillRect(noise(k,7)*n,noise(k,6)*n,2,1);}for(let x=0;x<n;x+=82){c.fillStyle='#2c3c35';c.fillRect(x,0,3,n);c.fillStyle='#8b948447';c.fillRect(x+4,0,2,n);}});
+ const timber=canvasMap((c,n)=>{c.fillStyle='#75624a';c.fillRect(0,0,n,n);for(let k=0;k<1900;k++){c.fillStyle=k%2?'#d0b68730':'#272b2350';c.fillRect(noise(k,3)*n,noise(k,2)*n,noise(k,8)*68+3,1);}c.fillStyle='#34392e';for(let x=0;x<n;x+=86)c.fillRect(x,0,3,n);});
+ const concrete=new T.MeshLambertMaterial({map:terrace,color:0xc9c4af}),membrane=new T.MeshLambertMaterial({map:tar,color:0xbbc4b4}),wood=new T.MeshLambertMaterial({map:timber,color:0xb9ad91});
+ const iron=material(0x434a43),glass=material(0x26332f),frameMat=material(0xb1afa0),masonry=material(0xc4b69e,'stone');
+ function add(group,geo,mat,p,ry=0,shadow=true){const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.y=ry;m.castShadow=shadow;m.receiveShadow=true;group.add(m);return m;}
+ const baseBox=new T.BoxGeometry(1,1,1);
+ function box(group,p,w,h,d,mat,ry=0,shadow=true){const g=baseBox.clone();g.scale(w,h,d);return add(group,g,mat,p,ry,shadow);}
+ function bar(group,a,b,r,mat=iron){const av=new T.Vector3(...a),bv=new T.Vector3(...b),delta=bv.clone().sub(av);const m=add(group,new T.CylinderGeometry(r,r,delta.length(),6),mat,av.add(bv).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return m;}
+ const validation=[];
+ function build(group,damaged){
+  for(const [index,l] of selected.entries()){
+   const height=damaged?l.cut:l.h,cut=height<l.h-.5,top=.15+height+(cut?.04:.27),W=l.w-.15,D=l.d,rotation=Math.atan2(l.fu,-l.fv);
+   const at=(a,o,y)=>[l.pu+l.tu*a+l.fu*o,y,-(l.pv+l.tv*a+l.fv*o)];
+   const front=(a,o,y,w,h,d,m,shadow=true)=>box(group,at(a,o,y),w,h,d,m,rotation,shadow);
+   const roof=(a,b,y,w,h,d,m)=>front(a,-b,y,w,h,d,m);
+   const tint=new T.Color(l.c).lerp(new T.Color(0xcac3ae),.55).getHex();const trim=material(tint,'stone');
+   validation.push({front:[l.pu,l.pv],damaged,roofHeight:top,bodyHeight:height,footprint:[W,D]});
+   // A closed deck, bounded by this parcel, replaces the blank default box top.
+   roof(0,D/2,top,W-.12,.07,D-.12,index%2?membrane:concrete);
+   const parapet=.56;
+   for(const side of [-1,1]){
+    roof(side*(W/2-.14),D/2,top+parapet/2,.22,parapet,D-.12,trim);
+    roof(side*(W/2-.14),D/2,top+parapet+.045,.29,.09,D-.08,masonry);
+   }
+   for(const depth of [.15,D-.15]){
+    const segments=5,span=(W-.30)/segments;
+    for(let s=0;s<segments;s++){if(cut&&s===1&&depth<1)continue;const a=-W/2+.15+(s+.5)*span;roof(a,depth,top+parapet/2,span-.02,parapet,.22,trim);roof(a,depth,top+parapet+.045,span+.02,.09,.29,masonry);}
+   }
+   // Layered cornice and terminal piers give the outline thickness and shadow.
+   front(0,.11,.15+height-.28,W,.30,.34,trim);front(0,.20,.15+height-.10,W+.12,.12,.48,masonry);
+   for(const side of [-1,1]){front(side*(W/2-.22),.075,.15+height/2,.25,height-.08,.19,trim);if(l.type==='house')for(let y=.45;y<height-.5;y+=.36)front(side*(W/2-.22),.18,y,.38,.18,.22,masonry);}
+   // Blind party walls remain blind, with plaster, floor traces and exposed brick.
+   // No invented windows are placed on a boundary shared with another parcel.
+   if(l.type!=='house')for(const sign of [-1,1]){
+    const sideMaterial=material(damaged?0x998e78:0xc0b9a6,'plaster');
+    const sidePoint=(b,y,out=.025)=>at(sign*(W/2+out),-b,y);
+    const geo=new T.BufferGeometry(),p=[sidePoint(.03,.16),sidePoint(D-.03,.16),sidePoint(D-.03,height+.14),sidePoint(.03,height+.14)];
+    geo.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3));geo.setAttribute('uv',new T.Float32BufferAttribute([0,0,D/4,0,D/4,height/4,0,height/4],2));geo.setIndex(sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);geo.computeVertexNormals();
+    const wall=sideMaterial.clone();wall.side=T.DoubleSide;add(group,geo,wall,[0,0,0]);
+    for(let y=.15+l.fh;y<height-.25;y+=l.fh)box(group,sidePoint(D/2,y,.05),D-.05,.09,.11,trim,rotation+Math.PI/2);
+    for(const b of [.32,D-.32])box(group,sidePoint(b,.15+height/2,.06),.18,height,.14,trim,rotation+Math.PI/2);
+    if(damaged)for(const [b,y,pw,ph] of [[D*.27,Math.min(height*.30,8),Math.min(D*.24,4),2.2],[D*.70,height*.73,Math.min(D*.20,3.5),Math.min(height*.17,4.2)]]){
+     const edge=[[-.50,-.42],[-.29,-.51],[.03,-.39],[.22,-.5],[.49,-.25],[.36,.02],[.48,.30],[.21,.43],[-.02,.35],[-.29,.48],[-.47,.17],[-.35,-.12]];
+     const points=edge.map(([u,v])=>sidePoint(b+u*pw,y+v*ph,.035)),g=new T.BufferGeometry(),tri=[];
+     for(let i=1;i<edge.length-1;i++)tri.push(0,i,i+1);
+     g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute(edge.flatMap(([u,v])=>[(u+.5)*pw/2,(v+.5)*ph/2]),2));g.setIndex(tri);g.computeVertexNormals();
+     const brick=material(0xc8a383,'brick').clone();brick.side=T.DoubleSide;add(group,g,brick,[0,0,0]);
+    }
+   }
+   // Windows follow the same grid used by the original facade shader.
+   if(l.frente===undefined){
+    const house=l.fh>3.8,n=Math.max(1,Math.floor(W/(house?3.4:3))),cell=W/n,ww=cell*(house?.4:.68);
+    for(let f=0;f<l.fl;f++){
+     const floor=.15+f*l.fh,bottom=floor+l.fh*(house?.16:.30),upper=floor+l.fh*(house?.86:.84);
+     if(upper>height-.45)continue;
+     if(f===0&&l.shop)continue;
+     for(let col=0;col<n;col++){
+      const a=-W/2+(col+.5)*cell,h=upper-bottom;
+      // Recessed dark glazing sits behind projecting jambs, mullions and sills.
+      front(a,.017,(upper+bottom)/2,ww,h,.036,glass,false);
+      for(const sign of [-1,1])front(a+sign*(ww/2+.055),.10,(upper+bottom)/2,.11,h+.14,.23,frameMat);
+      front(a,.15,bottom-.06,ww+.30,.13,.40,trim);front(a,.09,upper+.06,ww+.20,.12,.22,trim);
+      front(a,.075,(upper+bottom)/2,.045,h,.08,iron,false);front(a,.078,bottom+h*.69,ww,.045,.08,iron,false);
+      // A few broken shutters and boarded bays share the existing window opening.
+      if(damaged&&noise(col+index*11,f*2)>.74){for(let k=0;k<2;k++){const plank=front(a,.17,bottom+h*(.27+k*.4),ww+.1,.17,.08,wood);plank.rotateZ((k?.08:-.10));}}
+     }
+    }
+   }
+   // Actual metal railings occupy the footprint of the existing balconies.
+   if(l.balc||l.balcR){const span=W*(l.balc?.72:.85),off=l.balc?1.38:1.27;
+    for(let floor=1;floor<l.fl;floor++){const y=.15+floor*l.fh;if(y+1.14>height-.15)continue;
+     front(0,off,y+1.09,span,.055,.065,iron);front(0,off,y+.15,span,.05,.06,iron);
+     for(let a=-span/2;a<=span/2;a+=.46)front(a,off,y+.62,.035,.92,.05,iron,false);
+     for(const side of [-1,1])front(side*span/2,off-.52,y+.62,.05,1.0,1.06,iron);
+     front(0,.62,y-.12,span,.14,1.24,trim);
+    }
+   }
+   // Follow the existing door locations instead of painting a second entrance.
+   for(const entry of doors.filter(d=>d.lot===l)){
+    const a=(entry.x-l.pu)*l.tu+(-entry.z-l.pv)*l.tv,y=entry.y,w=entry.sx,h=entry.sy;
+    front(a,.13,y,w-.07,h-.04,.08,wood);
+    for(const side of [-1,1])front(a+side*(w/2+.10),.24,y,.18,h+.18,.38,trim);
+    front(a,.24,y+h/2+.09,w+.38,.20,.38,trim);
+    for(let k=0;k<3;k++)front(a,.19,y-h*.32+k*h*.31,w-.22,.045,.03,iron,false);
+    front(a+w*.27,.22,y-.08,.04,.18,.05,material(0xa79b72),false);
+    // A threshold is shallow enough to remain within the existing doorstep.
+    front(a,.31,.20,w+.25,.09,.65,masonry);
+   }
+   // Drain pipes attach to the wall and terminate at grade.
+   const pipeA=W/2-.54;bar(group,at(pipeA,.25,.32),at(pipeA,.25,height-.30),.044,iron);for(let y=1;y<height;y+=3)front(pipeA,.25,y,.15,.04,.11,iron,false);
+   // Rooftop equipment sits on the deck, never at the original uncut height.
+   const roomW=Math.min(3.2,W*.35),roomD=Math.min(3.4,D*.23),roomB=D-roomD/2-.8,roomA=-W*.20;
+   roof(roomA,roomB,top+.78,roomW,1.5,roomD,material(0xb4aa92,'plaster'));
+   roof(roomA,roomB,top+1.59,roomW+.18,.12,roomD+.18,membrane);
+   const ventA=W*.29,ventB=D*.43;
+   roof(ventA,ventB,top+.28,1.15,.50,.78,frameMat);roof(ventA,ventB,top+.59,1.28,.12,.90,iron);
+   for(let k=0;k<5;k++)roof(ventA,ventB-.30+k*.14,top+.35,1.17,.04,.035,iron);
+   // A low rooftop water tank with supporting legs and an attached supply pipe.
+   const tankA=-W*.24,tankB=D*.34;
+   roof(tankA,tankB,top+.10,1.40,.15,1.40,trim);
+   for(const a of [-.45,.45])for(const b of [-.45,.45])roof(tankA+a,tankB+b,top+.37,.07,.55,.07,iron);
+   const tankP=at(tankA,-tankB,top+1.03);add(group,new T.CylinderGeometry(.57,.59,.90,16),material(0x5d655b),tankP);
+   for(const dy of [-.30,.30])add(group,new T.TorusGeometry(.586,.019,5,20),iron,[tankP[0],tankP[1]+dy,tankP[2]]).rotation.x=Math.PI/2;
+   add(group,new T.CylinderGeometry(.35,.35,.06,12),iron,[tankP[0],top+1.52,tankP[2]]);
+   bar(group,at(tankA+.64,-tankB,top+.12),at(tankA+.64,-tankB,top+1.1),.025,iron);
+   // The low house has a separate corrugated laundry shelter at the back.
+   if(l.type==='house'){
+    const a0=-W*.28,a1=W*.26,b0=D*.68,b1=D-.55;
+    const point=(a,b)=>at(a,-b,top+.85+(b-b0)/(b1-b0)*.42);
+    const positions=[],uv=[],indices=[],nu=36,nv=6;
+    for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=i/nu,v=j/nv,p=point(a0+(a1-a0)*u,b0+(b1-b0)*v);p[1]+=.022*Math.sin(i*Math.PI*1.6);positions.push(...p);uv.push(u,v);}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;indices.push(a,b,a+1,a+1,b,b+1);}
+    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();const m=new T.MeshLambertMaterial({map:tar,color:0xb3b4a1,side:T.DoubleSide});add(group,geo,m,[0,0,0]);
+    for(const a of [a0,a1])for(const b of [b0,b1])bar(group,at(a,-b,top),point(a,b),.035,iron);
+   }
+   // Exposed slab edge and reinforcement belong only to a cut roof.
+   if(cut){for(let k=0;k<5;k++){const a=-W*.33+k*W*.13;bar(group,at(a,-.3,top),at(a+.06,-.32,top+.45+noise(k,index)*.3),.016,iron);}front(0,.02,top-.09,W,.18,.14,material(0x857966,'brick'));}
+  }
+  // Merge all static parts by material, retaining actual geometry and UVs.
+  const buckets=new Map();for(const m of [...group.children]){m.updateMatrix();const key=m.material.uuid+':'+m.castShadow;if(!buckets.has(key))buckets.set(key,{m:m.material,shadow:m.castShadow,parts:[],objects:[]});const b=buckets.get(key),geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrix);b.parts.push(geo);b.objects.push(m);}
+  for(const b of buckets.values()){const geo=GU.mergeBufferGeometries(b.parts,false);if(!geo)continue;const m=new T.Mesh(geo,b.m);m.castShadow=b.shadow;m.receiveShadow=true;group.add(m);b.objects.forEach(o=>group.remove(o));b.parts.forEach(p=>p.dispose());}
+ }
+ build(modern,false);build(ruins,true);
+ return{setEra(apoc){modern.visible=!apoc;ruins.visible=apoc;},validation};
+}

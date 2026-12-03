@@ -1,0 +1,7 @@
+CENIZA — Diseños y texturas de autos
+
+PNG/: cuatro vehículos del juego en archivos separados, a su resolución original y sin reescalar.
+originales/: lámina fuente en WebP y PNG, con los metadatos originales de recorte. La lámina completa incluye también otros objetos de calle.
+autos.json: dimensiones y coordenadas de cada vehículo en la lámina original.
+
+Las texturas están pintadas dentro de las imágenes de los vehículos. Son sprites 2D; no incluyen modelos 3D ni mapas UV separados.
