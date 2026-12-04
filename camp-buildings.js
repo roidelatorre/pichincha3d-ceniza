@@ -1,6 +1,6 @@
 /* Architectural detail for the four Oroño frontages facing the camp.
    Original parcel footprints and collision volumes are retained. */
-function buildCampBuildings({T,GU,scene,lots,doors,origin}){
+function buildCampBuildings({T,GU,scene,lots,doors,signs=[],origin}){
  const selected=lots.filter(l=>l.pu>origin-59&&l.pv>15&&l.pv<130);
  const root=new T.Group();root.name='Frentes del campamento';scene.add(root);
  const modern=new T.Group(),ruins=new T.Group();root.add(modern,ruins);
@@ -60,6 +60,19 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
   });
  },1024);
  const roofWeatherMaterial=new T.MeshLambertMaterial({map:roofWeather,transparent:true,depthWrite:false,alphaTest:.015});
+ maps.shutterRust=canvasMap((c,n)=>{c.fillStyle='#9b9b88';c.fillRect(0,0,n,n);for(let k=0;k<180;k++){const x=noise(k,71)*n,y=noise(k,72)*n;c.fillStyle=['#6f3e28b0','#a4673778','#42473866'][k%3];c.beginPath();c.ellipse(x,y,3+noise(k,73)*19,8+noise(k,74)*45,noise(k,75),0,7);c.fill();}
+  for(let y=0;y<n;y+=12){c.fillStyle='#232e2966';c.fillRect(0,y,n,2);c.fillStyle='#e0d1ac55';c.fillRect(0,y+3,n,1);}for(let k=0;k<450;k++){c.fillStyle=k%2?'#383d3140':'#d8c9a52b';c.fillRect(noise(k,81)*n,noise(k,82)*n,1,3+noise(k,83)*30);}
+ },256);
+ const shutterMaterials=[material(0x8f9788,'shutterRust'),material(0xb0a08b,'shutterRust')];
+ const shopSigns=signs.filter(s=>s.lot&&lots.includes(s.lot)&&s.lot.shop).slice(0,64);
+ const signWeather=canvasMap((c,n)=>{c.clearRect(0,0,n,n);shopSigns.forEach((s,index)=>{const x=index%4*256,y=Math.floor(index/4)*64,name=s.lot.biz?s.lot.biz.n:'CERRADO';c.save();c.beginPath();c.rect(x,y,256,64);c.clip();c.fillStyle=['#494c40','#5c4939','#3c4946'][index%3];c.fillRect(x,y,256,64);
+  for(let k=0;k<40;k++){c.fillStyle=k%2?'#9d744d3c':'#171e1b42';c.fillRect(x+noise(k,index+40)*256,y+noise(k,index+41)*64,2+noise(k,42)*13,1+noise(k,43)*14);}
+  c.fillStyle='#d1c6a3';c.textAlign='center';c.textBaseline='middle';c.font='bold '+Math.min(27,380/Math.max(12,name.length))+'px sans-serif';c.fillText(name.toUpperCase(),x+128,y+31,232);
+  for(let k=0;k<32;k++){c.fillStyle=['#afa286bb','#333e32cc','#8a68447a'][k%3];c.fillRect(x+noise(k+7,index)*256,y+noise(k+19,index)*64,2+noise(k,52)*10,1+noise(k,53)*3);}
+  c.fillStyle='#b1a58a';c.fillRect(x,y,256,2);c.fillStyle='#252e2499';c.fillRect(x,y+60,256,4);c.restore();});
+ },1024);
+ const signWeatherMaterial=new T.MeshLambertMaterial({map:signWeather});
+ let shopShutters=0,boardedShopDoors=0;
  const validation=[];
  function build(group,damaged){
   for(const [index,l] of selected.entries()){
@@ -273,11 +286,35 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
     }
    }
   }
+  if(damaged){
+   // Closed roller shutters follow the same ground-floor opening grid as the original façade.
+   for(const l of lots){if(!l.shop||l.special||l.frente!==undefined||l.w<3)continue;
+    const W=l.w-.15,n=Math.max(1,Math.floor(W/(l.fh>3.8?3.4:3))),cell=W/n,rotation=Math.atan2(l.fu,-l.fv),limit=1+Math.floor(noise(l.pu,l.pv)*3);let count=0,closedEntry=false;
+    const at=(a,o,y)=>[l.pu+l.tu*a+l.fu*o,y,-(l.pv+l.tv*a+l.fv*o)];
+    for(let col=0;col<n&&count<limit;col++){
+     if(noise(l.pu+col*11,l.pv+8)<.35)continue;const a=-W/2+(col+.5)*cell,width=cell*.84,bottom=.15+l.fh*.05,upper=.15+l.fh*.84;
+     const entry=doors.some(d=>d.lot===l&&Math.abs(a-((d.x-l.pu)*l.tu+(-d.z-l.pv)*l.tv))<(width+d.sx)/2+.12);if(entry&&noise(l.pu,l.pv+77)<.54)continue;if(entry)closedEntry=true;
+     const positions=[],uv=[],indices=[],rows=42;
+     for(let j=0;j<=rows;j++)for(let k=0;k<2;k++){positions.push(...at(a+(k-.5)*width,.19+.012*Math.cos(j*Math.PI),bottom+(upper-bottom)*j/rows));uv.push(k,j/rows);}
+     for(let j=0;j<rows;j++){const a=j*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+     // Both sides are inexpensive for these thin sheets and avoid orientation differences between streets.
+     const shutter=shutterMaterials[col%2];shutter.side=T.DoubleSide;add(group,geo,shutter,[0,0,0],0,false);
+     for(const sign of [-1,1])box(group,at(a+sign*(width/2+.04),.22,(upper+bottom)/2),.065,upper-bottom+.06,.13,iron,rotation,false);
+     box(group,at(a,.23,bottom+.055),width,.085,.09,iron,rotation,false);count++;shopShutters++;
+    }
+    if(!closedEntry&&noise(l.pu+91,l.pv)>.60){const entry=doors.find(d=>d.lot===l);if(entry){const a=(entry.x-l.pu)*l.tu+(-entry.z-l.pv)*l.tv;boardWindow(group,l,a,entry.y-entry.sy/2+.10,entry.sy-.20,entry.sx*.96,l.pu+l.pv*2);boardedShopDoors++;}}
+   }
+   // One sign atlas keeps lettering, scratches and faded paint in a single draw group.
+   shopSigns.forEach((s,index)=>{const l=s.lot,rotation=Math.atan2(l.fu,-l.fv),offset=.078,p=[s.x+l.fu*offset,s.y,s.z-l.fv*offset],g=new T.PlaneGeometry(s.sx*.98,s.sy*.96),uv=g.attributes.uv;
+    for(let k=0;k<uv.count;k++)uv.setXY(k,(index%4+uv.getX(k))/4,1-(Math.floor(index/4)+1-uv.getY(k))/16);
+    add(group,g,signWeatherMaterial,p,rotation,false);
+   });
+  }
   // Merge all static parts by material, retaining actual geometry and UVs.
   const buckets=new Map();for(const m of [...group.children]){m.updateMatrix();const key=m.material.uuid+':'+m.castShadow;if(!buckets.has(key))buckets.set(key,{m:m.material,shadow:m.castShadow,parts:[],objects:[]});const b=buckets.get(key),geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrix);b.parts.push(geo);b.objects.push(m);}
   for(const b of buckets.values()){const geo=GU.mergeBufferGeometries(b.parts,false);if(!geo)continue;const m=new T.Mesh(geo,b.m);m.castShadow=b.shadow;m.receiveShadow=true;group.add(m);b.objects.forEach(o=>group.remove(o));b.parts.forEach(p=>p.dispose());}
  }
  build(modern,false);build(ruins,true);
- const stats={boardedBuildings:boardedLots.size,boardedWindows,drawCalls:ruins.children.length,triangles:ruins.children.reduce((sum,m)=>sum+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0)};
+ const stats={boardedBuildings:boardedLots.size,boardedWindows,shopShutters,boardedShopDoors,weatheredSigns:shopSigns.length,drawCalls:ruins.children.length,triangles:ruins.children.reduce((sum,m)=>sum+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0)};
  return{stats,setEra(apoc){modern.visible=!apoc;ruins.visible=apoc;},validation};
 }

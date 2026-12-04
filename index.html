@@ -99,7 +99,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script src="./camp-scene.js"></script>
-<script src="./camp-buildings.js?v=window-boards-20261204"></script>
+<script src="./camp-buildings.js?v=shop-abandonment-20261204b"></script>
 <script src="./camp-streets.js"></script>
 <script src="./camp-vegetation.js"></script>
 <script src="./hero-motion.js"></script>
@@ -739,7 +739,7 @@ lotMeshes.forEach(im=>{im.userData.orig=im.instanceMatrix.array.slice()});
 const applyCut=on=>{bInst.instanceMatrix.array.set(on?bCut:bOrig);bInst.instanceMatrix.needsUpdate=true;
  lotMeshes.forEach(im=>{const a=im.instanceMatrix.array;a.set(im.userData.orig);if(on)im.userData.list.forEach((it,k)=>{const L=it.lot;if(L&&L.cut!==undefined&&L.cut<L.h-.5&&it.y>.15+L.cut-.4)a.fill(0,k*16,k*16+16)});im.instanceMatrix.needsUpdate=true});
  corners.forEach(c=>{c.mesh.scale.y=on?c.cut/c.h:1})};
-const campBuildings=buildCampBuildings({T,GU,scene,lots:bodies,doors,origin:NS[iO].u});
+const campBuildings=buildCampBuildings({T,GU,scene,lots:bodies,doors,signs,origin:NS[iO].u});
 // Escombros, hierros y montañas de cascotes
 const rub=[],rebar=[],rubC=[0x8a8378,0x6f685e,0x9c5a43,0xa59c8c,0x5b544b,0x7d6f5f];
 const cen=l=>l.corner?[l.cu+l.su*6.5,l.cv+l.sv*6.5,5,5]:[l.cu,l.cv,(l.fu?l.d:l.w)/2.3,(l.fu?l.w:l.d)/2.3];
@@ -951,6 +951,7 @@ let fly=null;
 const flyTo=(p,t,title,desc)=>{setSpin(false);fly={t0:performance.now(),p0:camera.position.clone(),t1:ctl.target.clone(),p:new T.Vector3(...p),t:new T.Vector3(...t)};if(title)show(title,desc)};
 const corner=(i,j,du,dv,h)=>{const u=NS[i].u,v=EW[j].v;return{p:[u+du,h,-(v+dv)],t:[u,2,-v]}};
 const VIEWS=[
+ ['Locales de Pichincha',{p:[510,4,-190],t:[522,1.8,-197]},'Persianas oxidadas, puertas con tablas y carteles gastados; veredas despejadas.'],
  ['Azotea junto al campamento',{p:[NS[iO].u-7,50,-124],t:[NS[iO].u-36,35.8,-106]},'Juntas gastadas, escombros junto al pretil y plantas naciendo de las grietas.'],
  ['Vereda de Oroño',{p:[NS[iO].u-17,2.8,-75.5],t:[NS[iO].u-21.4,.3,-81.2]},'Baldosas gastadas, desagües y vegetación al pie de los árboles; recorrido despejado.'],
  ['Árboles del campamento',{p:[NS[iO].u-10,8,-58],t:[NS[iO].u-22,4,-76]},'Troncos curvos, ramas secas y follaje disperso; vegetación en los canteros y pasos despejados.'],
