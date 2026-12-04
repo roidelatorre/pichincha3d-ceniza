@@ -101,7 +101,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="./camp-scene.js"></script>
 <script src="./camp-buildings.js?v=shop-abandonment-20261204b"></script>
 <script src="./camp-streets.js"></script>
-<script src="./camp-vegetation.js"></script>
+<script src="./sidewalk-trees.js?v=20261204b"></script>
+<script src="./camp-vegetation.js?v=continuous-trunks-20261204"></script>
 <script src="./hero-motion.js"></script>
 <script src="./shop-furniture.js?v=20261204"></script>
 <script src="./shop-planters.js?v=20261204"></script>
@@ -845,7 +846,8 @@ const zoneT=signTex((g,w,h)=>{g.fillStyle='rgba(0,0,0,0)';g.clearRect(0,0,w,h);g
 {const m=new T.Mesh(new T.PlaneGeometry(6,2.6),new T.MeshLambertMaterial({map:zoneT,transparent:true,side:T.DoubleSide}));m.position.set(417.6,2.6,-(EW[jS+1].v));m.rotation.y=Math.PI/2;apocG.add(m)}
 // Árboles secos y palmeras quemadas
 const campTreeClear=o=>Math.abs(o.x-NS[iO].u)<7.9&&-o.z>37&&-o.z<109;
-for(const key in treeSets)instA(TPL[key.slice(0,3)][+key[3]].bare,lam(0xffffff,{vertexColors:true}),treeSets[key].filter(o=>!campTreeClear(o)&&!isCampVegetationTree(o,NS[iO].u)).map(o=>Object.assign({},o,{c:0x5a4a3e})),true);
+const sidewalkTreeKeys=new Set(trees.filter(t=>t.pit).map(t=>t.x+':'+t.z));
+for(const key in treeSets)instA(TPL[key.slice(0,3)][+key[3]].bare,lam(0xffffff,{vertexColors:true}),treeSets[key].filter(o=>!campTreeClear(o)&&!sidewalkTreeKeys.has(o.x+':'+o.z)).map(o=>Object.assign({},o,{c:0x5a4a3e})),true);
 const bpP=[[tr(new T.CylinderGeometry(.16,.27,R(5,9),7),0,3.5,0),0x2b241f]];for(let f=0;f<4;f++){const g=new T.BoxGeometry(2.2,.05,.4);g.translate(1.1,0,0);g.rotateZ(-1.1);g.rotateY(f*1.6);g.translate(0,7,0);bpP.push([g,0x4a3a2a])}
 instA(merge(bpP),lam(0xffffff,{vertexColors:true}),palms.filter(p=>!campTreeClear(p)).map(p=>({x:p.x,y:p.y,z:p.z,ry:p.ry,sy:R(.6,1)})),true);
 // Faroles torcidos y cables caídos
@@ -857,6 +859,7 @@ const campBlocks=[];
 buildCenizaCamp({T,GU,parent:apocG,origin:NS[iO].u,blocks:campBlocks,fires:firesAt});
 const campStreetDetails=buildCampStreets({T,GU,parent:apocG,origin:NS[iO].u,trees,doors});
 buildCampVegetation({T,GU,parent:apocG,origin:NS[iO].u,trees,blocks:campBlocks});
+const sidewalkTreeDetails=buildSidewalkTrees({T,GU,parent:apocG,trees,lots:bodies,streets:[...NS,...EW],origin:NS[iO].u});
 // Colectivo quemado sobre Oroño
 instA(busG,lam(0xffffff,{vertexColors:true}),[{x:NS[iO].u+14,y:0,z:-205,ry:Math.PI/2+.25,c:0x5a3b2a},{x:NS[iO].u-13,y:1.3,z:-30,ry:-Math.PI/2+.1,rz:.12,c:0x3d342d}],true);
 // Pilas de neumáticos
@@ -956,6 +959,7 @@ let fly=null;
 const flyTo=(p,t,title,desc)=>{setSpin(false);fly={t0:performance.now(),p0:camera.position.clone(),t1:ctl.target.clone(),p:new T.Vector3(...p),t:new T.Vector3(...t)};if(title)show(title,desc)};
 const corner=(i,j,du,dv,h)=>{const u=NS[i].u,v=EW[j].v;return{p:[u+du,h,-(v+dv)],t:[u,2,-v]}};
 const VIEWS=[
+ ['Árboles de Alvear',{p:[508,6.4,-184],t:[519,3.8,-198]},'Troncos curvos, ramas irregulares y hojas secas en los canteros existentes.'],
  ['Locales de Pichincha',{p:[510,4,-190],t:[522,1.8,-197]},'Persianas oxidadas, puertas con tablas y carteles gastados; veredas despejadas.'],
  ['Azotea junto al campamento',{p:[NS[iO].u-7,50,-124],t:[NS[iO].u-36,35.8,-106]},'Juntas gastadas, escombros junto al pretil y plantas naciendo de las grietas.'],
  ['Vereda de Oroño',{p:[NS[iO].u-17,2.8,-75.5],t:[NS[iO].u-21.4,.3,-81.2]},'Baldosas gastadas, desagües y vegetación al pie de los árboles; recorrido despejado.'],

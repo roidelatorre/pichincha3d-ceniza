@@ -18,7 +18,7 @@ function buildCampVegetation({T,GU,parent,origin,trees,blocks=[]}){
  const barkColors=[0x716b57,0x89816b,0x5c5a49],greens=[0x69704b,0x7c8156,0x949060,0x555e40,0xa39765];
  for(let ti=0;ti<local.length;ti++){
   const t=local[ti],height=range(4.0,5.1),base=new T.Vector3(t.x,.18,t.z),bend=range(-.22,.22),points=[base,new T.Vector3(t.x+bend,1.6,t.z+.08),new T.Vector3(t.x-bend*.5,3.1,t.z-.12),new T.Vector3(t.x+.08,height,t.z+.14)];
-  const bark=barkColors[ti%3];for(let k=0;k<3;k++)segment(points[k],points[k+1],.27-k*.055,.21-k*.055,bark);
+  const bark=barkColors[ti%3];wood.push(weatheredTreeLimb(T,points,.27,.085,bark,ti,8,12).toNonIndexed());
   // Short buttress roots stay inside the existing soil pit.
   for(let k=0;k<5;k++){const a=k*1.256+random()*.2;segment(new T.Vector3(t.x,.48,t.z),new T.Vector3(t.x+Math.cos(a)*.43,.20,t.z+Math.sin(a)*.43),.10,.025,bark);}
   const clampX=x=>Math.max(O-24.15,Math.min(O+24.15,x));
