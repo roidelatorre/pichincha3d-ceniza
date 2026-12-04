@@ -38,9 +38,9 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    // Sediment accumulates at the parapet; the open deck stays lighter.
    for(let k=0;k<190;k++){const edge=k%4,u=noise(k,index+30),a=edge<2?(edge===0?-1:1)*(W/2-.4-noise(k,5)*.8):(u-.5)*(W-.8),b=edge<2?.4+u*(D-.8):(edge===2?.4:D-.4);c.fillStyle=['#41452c14','#80804a20','#242e2421'][k%3];c.beginPath();c.ellipse(X(a),Y(b),(edge<2?.25:.4)*tile/W,(edge<2?.6:.23)*tile/D,0,0,7);c.fill();}
    for(const [j,[a,b]]of roofSites(l).entries()){
-    const stain=c.createRadialGradient(X(a),Y(b),1,X(a),Y(b),tile*.085);stain.addColorStop(0,j%2?'#3e48296b':'#55473270');stain.addColorStop(.65,'#62644738');stain.addColorStop(1,'#62644700');c.fillStyle=stain;c.fillRect(X(a)-tile*.09,Y(b)-tile*.09,tile*.18,tile*.18);
+    const stain=c.createRadialGradient(X(a),Y(b),1,X(a),Y(b),tile*.14);stain.addColorStop(0,j%2?'#414a2aa0':'#66543f9c');stain.addColorStop(.65,'#80765a48');stain.addColorStop(1,'#62644700');c.fillStyle=stain;c.fillRect(X(a)-tile*.145,Y(b)-tile*.145,tile*.29,tile*.29);
     let px=a,py=b;const sign=a>0?-1:1,pts=[[a,b]];for(let k=1;k<7;k++){px+=sign*(.24+noise(k,j+index)*.20);py+=.13+(noise(k+21,j)-.5)*.5;pts.push([px,py]);}
-    for(const [color,width]of [['#c3b89a88',.065],['#2a3326d9',.026]]){c.strokeStyle=color;c.lineWidth=width*tile/W;c.beginPath();pts.forEach(([x,y],k)=>k?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.stroke();}
+    for(const [color,width]of [['#c3b89a88',.10],['#2a3326d9',.045]]){c.strokeStyle=color;c.lineWidth=width*tile/W;c.beginPath();pts.forEach(([x,y],k)=>k?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.stroke();}
     c.strokeStyle='#323d2a99';c.lineWidth=.018*tile/W;c.beginPath();c.moveTo(X(pts[3][0]),Y(pts[3][1]));c.lineTo(X(pts[3][0]+.30),Y(pts[3][1]-.38));c.lineTo(X(pts[3][0]+.42),Y(pts[3][1]-.69));c.stroke();
    }
    // Sparse grit, softened repair edges and mineral deposits retain the underlying roof material.
