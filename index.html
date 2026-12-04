@@ -52,6 +52,21 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .chips.biz button{font-weight:400}
 .note{padding:16px max(4vw,16px) 28px;color:var(--soft);font-size:14px;max-width:86ch}
 @media(max-width:600px){.fig{height:70vh}.lb{font-size:11px}#info{left:12px;right:12px;max-width:none}}
+@media(max-width:600px){
+ body:has(.playing) header{display:none}
+ .fig.playing{height:100svh;min-height:460px}
+ .playing .ctl{max-width:calc(100% - 76px);gap:4px;top:10px;left:10px;flex-wrap:nowrap}
+ .playing .ctl button{font-size:12px;padding:0 9px;min-height:44px}
+ .playing #eApoc,.playing #eNow,.playing #bSpin{display:none}
+ .playing #compass{width:44px;height:44px;right:10px;top:10px}
+ .playing #needle{width:44px;height:44px}
+ .playing #needle::before{top:5px;border-width:5px;border-bottom-width:14px;border-top:0}
+ .playing #needle::after{top:24px;font-size:10px}
+ .playing #hud{top:63px;font-size:11px;padding:4px 8px}
+ .playing #info{top:96px;bottom:auto;left:auto;right:10px;max-width:190px;font-size:11px;padding:7px 9px;max-height:76px;overflow:hidden;pointer-events:none}
+ .playing #info b{font-size:13px}
+ .playing .lb{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -1042,7 +1057,7 @@ const moveJoy=e=>{const r=joyEl.getBoundingClientRect(),dx=(e.clientX-r.left-r.w
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===jId)moveJoy(e)});
 const endJoy=()=>{jId=null;joy.x=joy.y=0;knob.style.transform=''};joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
 const bClub=document.getElementById('bClub');bClub.onclick=()=>{const c=hero.userData.club==='central'?'newells':'central';hero.userData.setClub(c);bClub.textContent='Camiseta: '+(c==='central'?'Central':'Newell’s')};
-const setPlay=on=>{play=on;hero.visible=on;bClub.style.display='none';bPlay.setAttribute('aria-pressed',on);bPlay.textContent=on?'Salir':'Caminar';joyEl.style.display=hud.style.display=on?'':'none';fig.classList.toggle('playing',on);
+const setPlay=on=>{play=on;hero.visible=on;bClub.style.display='none';bPlay.setAttribute('aria-pressed',on);bPlay.textContent=on?'Salir':'Caminar';joyEl.style.display=hud.style.display=on?'':'none';fig.classList.toggle('playing',on);if(fig.clientWidth<=600){hud.textContent='Joystick para caminar · Arrastrá para mirar';if(on)fig.scrollIntoView({block:'start'});}
  camera.fov=on?62:38;camera.updateProjectionMatrix();
  if(on){setSpin(false);fly=null;heroY=groundAt(heroU,heroV);hero.position.set(heroU,heroY,-heroV);ctl.minDistance=2.5;ctl.maxDistance=60;ctl.target.set(heroU,heroY+1.5,-heroV);
   const az=ctl.getAzimuthalAngle();camera.position.set(heroU+Math.sin(az)*7,heroY+4,-heroV+Math.cos(az)*7);renderer.domElement.focus();

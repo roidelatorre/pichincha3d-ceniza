@@ -27,6 +27,24 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
  const metalCache=new Map();const metal=color=>{if(!metalCache.has(color))metalCache.set(color,new T.MeshLambertMaterial({map:rustTexture,color,side:T.DoubleSide}));return metalCache.get(color);};
  const bark=texture((c,w,h)=>{c.fillStyle='#65513b';c.fillRect(0,0,w,h);for(let i=0;i<1200;i++){c.fillStyle=i%2?'#2d302572':'#b29a6647';c.fillRect(random()*w,random()*h,1+random()*2,5+random()*44);}});
  const wood=new T.MeshLambertMaterial({map:bark,color:0xa49a7a});
+ // One baked surface keeps the refuge readable on mobile without thousands of ground objects.
+ const groundMap=texture((c,w,h)=>{
+  const X=du=>(du+8)/16*w,Y=v=>(118-v)/86*h;
+  c.fillStyle='#57573b';c.fillRect(0,0,w,h);
+  for(let k=0;k<1900;k++){const x=random()*w,y=random()*h;c.fillStyle=['#333e2c20','#9a8b5630','#7b785227','#282f222b'][k%4];c.beginPath();c.ellipse(x,y,2+random()*24,4+random()*48,random()*3,0,7);c.fill();}
+  // The former cycle lane is still legible below dust, repairs and weathering.
+  c.fillStyle='#736b5c';c.fillRect(X(-1.3),0,w*2.6/16,h);
+  for(let k=0;k<350;k++){c.fillStyle=k%2?'#3d41352b':'#b1a18522';c.fillRect(X(-1.3)+random()*w*2.6/16,random()*h,2+random()*8,3+random()*20);}
+  c.strokeStyle='#a59d793c';c.lineWidth=2;c.setLineDash([17,32]);for(const du of [-1.17,1.17]){c.beginPath();c.moveTo(X(du),0);c.lineTo(X(du),h);c.stroke();}c.setLineDash([]);
+  // Trampled routes connect the camp's actual entrances, keeping their natural irregular edges.
+  const routes=[[[0,37],[0,106],.62],[[0,66.5],[4.3,66.5],.7],[[0,64],[-4.2,64],.7],[[0,79],[-3,82],.6],[[0,95],[3,97],.6],[[0,96],[-2.8,98],.6],[[0,69],[-8,69],.72]];
+  for(const [a,b,width]of routes)for(let j=9;j>=0;j--){c.strokeStyle=j>5?'rgba(91,77,52,.045)':'rgba(108,94,67,.12)';c.lineWidth=(width+j*.06)*w/16;c.lineCap='round';c.beginPath();c.moveTo(X(a[0]),Y(a[1]));c.quadraticCurveTo(X((a[0]+b[0])/2+.12),Y((a[1]+b[1])/2),X(b[0]),Y(b[1]));c.stroke();}
+  for(let k=0;k<42000;k++){const du=random()*16-8,v=32+random()*86,x=X(du),y=Y(v);if(Math.abs(du)<1.35)continue;c.strokeStyle=['#89925d88','#a89b6866','#313d2c88','#777d4666'][k%4];c.lineWidth=.5+random()*.7;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+random()*2,y-1,x+random()*4-2,y-2-random()*5);c.stroke();}
+  // Pale ash, small twigs and leaf litter collect at shelters rather than covering every surface.
+  for(const [du,v]of [[4.3,63],[-4.2,61.5],[-4.1,46],[4.2,97],[-4.3,98],[-5.1,82]])for(let k=0;k<160;k++){const x=X(du+(random()-.5)*5),y=Y(v+(random()-.5)*7);c.fillStyle=k%4?'#aca08355':'#252c2244';c.fillRect(x,y,.5+random()*1.4,1+random()*3);}
+  for(let v=39;v<106;v+=1.2)for(const side of [-1,1]){c.fillStyle='#34392e55';c.beginPath();c.ellipse(X(side*.19),Y(v+side*.2),1.4,3,side*.12,0,7);c.fill();}
+ },512,2048);
+ const terrain=mesh(new T.PlaneGeometry(16,86),new T.MeshLambertMaterial({map:groundMap}),U(0),.324,Z(75));terrain.rotation.x=-Math.PI/2;terrain.castShadow=false;
  // Curved surfaces with UVs: cloth follows gravity; corrugation has actual depth.
  function surface(nu,nv,point,material){const positions=[],uv=[],indices=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){positions.push(...point(i/nu,j/nv));uv.push(i/nu,j/nv);}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;indices.push(a,b,a+1,a+1,b,b+1);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();return mesh(geo,material);}
  const rope=(points)=>{const curve=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));return mesh(new T.TubeGeometry(curve,10,.012,4,false),mat(0x9b916c));};
@@ -121,6 +139,14 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
  // A weathered wooden camp sign stands above the walking gap.
  const signT=texture((c,w,h)=>{c.fillStyle='#514b38';c.fillRect(0,0,w,h);for(let i=0;i<180;i++){c.fillStyle='#292d2244';c.fillRect(random()*w,random()*h,random()*38,1);}c.fillStyle='#e1d2a9';c.font='bold 30px sans-serif';c.textAlign='center';c.fillText('REFUGIO OROÑO',w/2,40);c.font='16px sans-serif';c.fillText('AGUA · FUEGO · DESCANSO',w/2,70);},512,96);
  box(2.7,.58,.07,new T.MeshLambertMaterial({map:signT}),U(0),ground+2.7,Z(37.7));for(const s of [-1,1])beam([U(s*1.25),ground,Z(37.8)],[U(s*1.25),ground+2.95,Z(37.8)],.045,wood);
+ // A bench repaired with mismatched boards; a broken end stays inside its footprint.
+ {const x=U(5.9),v=87.5;for(const z of [-.62,.62]){box(.48,.06,.09,0x45483d,x,ground+.10,Z(v+z));for(const dx of [-.18,.18])box(.045,.44,.055,0x45483d,x+dx,ground+.25,Z(v+z));}
+  for(let k=0;k<4;k++){const length=k===0?.96:1.7;box(.095,.055,length,wood,x-.19+k*.12,ground+.49,Z(v+(k===0?.25:0)));}
+  for(const z of [-.65,.65]){const post=box(.055,.6,.055,0x45483d,x+.25,ground+.64,Z(v+z));post.rotation.z=-.10;}
+  for(let k=0;k<2;k++){const m=box(.055,.12,1.7,wood,x+.29,ground+.69+k*.19,Z(v));m.rotation.z=-.10;}
+  const broken=box(.095,.04,.68,wood,x-.12,ground+.03,Z(v-.58),.35);broken.rotation.x=.04;
+  blocks.push([x-.34,x+.38,v-.95,v+.95]);
+ }
  fires.push([origin,ground+.35,-72,.55]);
  // Merge static meshes sharing a material. Detail does not imply one draw call per plank.
  group.updateMatrixWorld(true);const buckets=new Map();for(const m of [...group.children]){if(!m.isMesh)continue;m.updateMatrix();const key=m.material.uuid+':'+m.castShadow;if(!buckets.has(key))buckets.set(key,{material:m.material,shadow:m.castShadow,parts:[],objects:[]});const entry=buckets.get(key);const geo=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone());geo.applyMatrix4(m.matrix);entry.parts.push(geo);entry.objects.push(m);}
