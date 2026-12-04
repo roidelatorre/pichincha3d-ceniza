@@ -99,7 +99,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
 <script src="./camp-scene.js"></script>
-<script src="./camp-buildings.js"></script>
+<script src="./camp-buildings.js?v=roof-wear-20261204"></script>
 <script src="./camp-streets.js"></script>
 <script src="./camp-vegetation.js"></script>
 <script src="./hero-motion.js"></script>
@@ -951,6 +951,7 @@ let fly=null;
 const flyTo=(p,t,title,desc)=>{setSpin(false);fly={t0:performance.now(),p0:camera.position.clone(),t1:ctl.target.clone(),p:new T.Vector3(...p),t:new T.Vector3(...t)};if(title)show(title,desc)};
 const corner=(i,j,du,dv,h)=>{const u=NS[i].u,v=EW[j].v;return{p:[u+du,h,-(v+dv)],t:[u,2,-v]}};
 const VIEWS=[
+ ['Azotea junto al campamento',{p:[NS[iO].u-7,50,-124],t:[NS[iO].u-36,35.8,-106]},'Juntas gastadas, escombros junto al pretil y plantas naciendo de las grietas.'],
  ['Vereda de Oroño',{p:[NS[iO].u-17,2.8,-75.5],t:[NS[iO].u-21.4,.3,-81.2]},'Baldosas gastadas, desagües y vegetación al pie de los árboles; recorrido despejado.'],
  ['Árboles del campamento',{p:[NS[iO].u-10,8,-58],t:[NS[iO].u-22,4,-76]},'Troncos curvos, ramas secas y follaje disperso; vegetación en los canteros y pasos despejados.'],
  ['Calles del campamento',{p:[NS[iO].u-15.5,4,-62],t:[NS[iO].u-22.5,.2,-74]},'Asfalto reparado, baldosas gastadas y vegetación en las juntas; paso libre hacia el refugio.'],

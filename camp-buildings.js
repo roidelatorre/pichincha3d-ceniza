@@ -30,6 +30,25 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
   const pts=[[0,0,0],[u*size*.46-v*w,v*size*.46+u*w,.025],[u*size*.5,v*size*.5,.065],[u*size,v*size,0],[u*size*.46+v*w,v*size*.46-u*w,.025]],ids=[0,1,2,1,3,2,3,4,2,4,0,2],positions=[],colors=[];
   for(const i of ids){positions.push(...pts[i]);colors.push(c.r,c.g,c.b);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();add(group,g,foliageMaterial,p,rotation,false);
  }
+ // One shared atlas bakes roof weathering; four roofs do not require four extra materials.
+ const roofSites=l=>[[-l.w*.36,1.0],[l.w*.35,1.5],[-l.w*.40,l.d*.55],[l.w*.40,l.d*.62],[l.w*.04,l.d*.50]];
+ const roofWeather=canvasMap((c,n)=>{c.clearRect(0,0,n,n);const tile=n/2;
+  selected.forEach((l,index)=>{const ox=(index%2)*tile,oy=Math.floor(index/2)*tile,W=l.w-.15,D=l.d,X=a=>ox+(a/W+.5)*tile,Y=b=>oy+b/D*tile;
+   c.save();c.beginPath();c.rect(ox+2,oy+2,tile-4,tile-4);c.clip();
+   // Sediment accumulates at the parapet; the open deck stays lighter.
+   for(let k=0;k<190;k++){const edge=k%4,u=noise(k,index+30),a=edge<2?(edge===0?-1:1)*(W/2-.4-noise(k,5)*.8):(u-.5)*(W-.8),b=edge<2?.4+u*(D-.8):(edge===2?.4:D-.4);c.fillStyle=['#41452c14','#80804a20','#242e2421'][k%3];c.beginPath();c.ellipse(X(a),Y(b),(edge<2?.25:.4)*tile/W,(edge<2?.6:.23)*tile/D,0,0,7);c.fill();}
+   for(const [j,[a,b]]of roofSites(l).entries()){
+    const stain=c.createRadialGradient(X(a),Y(b),1,X(a),Y(b),tile*.085);stain.addColorStop(0,j%2?'#3e48296b':'#55473270');stain.addColorStop(.65,'#62644738');stain.addColorStop(1,'#62644700');c.fillStyle=stain;c.fillRect(X(a)-tile*.09,Y(b)-tile*.09,tile*.18,tile*.18);
+    let px=a,py=b;const sign=a>0?-1:1,pts=[[a,b]];for(let k=1;k<7;k++){px+=sign*(.24+noise(k,j+index)*.20);py+=.13+(noise(k+21,j)-.5)*.5;pts.push([px,py]);}
+    for(const [color,width]of [['#c3b89a88',.065],['#2a3326d9',.026]]){c.strokeStyle=color;c.lineWidth=width*tile/W;c.beginPath();pts.forEach(([x,y],k)=>k?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y)));c.stroke();}
+    c.strokeStyle='#323d2a99';c.lineWidth=.018*tile/W;c.beginPath();c.moveTo(X(pts[3][0]),Y(pts[3][1]));c.lineTo(X(pts[3][0]+.30),Y(pts[3][1]-.38));c.lineTo(X(pts[3][0]+.42),Y(pts[3][1]-.69));c.stroke();
+   }
+   // Sparse grit, softened repair edges and mineral deposits retain the underlying roof material.
+   for(let k=0;k<4200;k++){const a=(noise(k,index+45)-.5)*(W-.6),b=.3+noise(k,index+71)*(D-.6);c.fillStyle=k%3?'#d5c9a331':'#26342639';c.fillRect(X(a),Y(b),.6+noise(k,23),.6+noise(k,24));}
+   c.restore();
+  });
+ },1024);
+ const roofWeatherMaterial=new T.MeshLambertMaterial({map:roofWeather,transparent:true,depthWrite:false,alphaTest:.015});
  const validation=[];
  function build(group,damaged){
   for(const [index,l] of selected.entries()){
@@ -177,6 +196,23 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
      // Small mineral fragments remain on the deck beside the weathered pretil.
      for(let k=0;k<7;k++)roof(a+(noise(k,2)-.5)*.65,b+(noise(k,3)-.5)*.45,top+.085,.10+noise(k,4)*.13,.08,.08+noise(k,5)*.12,masonry);
     }
+   }
+   if(damaged){
+    // A thin weathering layer follows the same rectangular roof; no holes or displaced vertices.
+    const inset=.34,corners=[[-W/2+inset,inset],[W/2-inset,inset],[W/2-inset,D-inset],[-W/2+inset,D-inset]],g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(corners.flatMap(([a,b])=>at(a,-b,top+.043)),3));g.setAttribute('uv',new T.Float32BufferAttribute(corners.flatMap(([a,b])=>[(index%2+(a/W+.5))/2,1-(Math.floor(index/2)+b/D)/2]),2));g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();add(group,g,roofWeatherMaterial,[0,0,0],0,false);
+    for(const [j,[a,b]]of roofSites(l).entries()){
+     // Fragments sit beside parapets and failed joints, rather than being scattered uniformly.
+     if(j<4)for(let k=0;k<13;k++){const da=(noise(k+j*11,index+60)-.5)*1.25,db=(noise(k+j*7,index+61)-.5)*.72,h=.045+noise(k,j+33)*.10;
+      const piece=roof(a+da,b+db,top+.037+h/2,.12+noise(k,j+8)*.27,h,.08+noise(k,j+9)*.18,k%3?masonry:material(0xc8a383,'brick'));piece.rotateY(noise(k,index)*2.6);
+     }
+     // Plants share the crack origins in the atlas, with short stems and varied folded leaves.
+     for(let k=0;k<7;k++){const da=(noise(k+j,index+92)-.5)*.30,db=(noise(k+j,index+94)-.5)*.26,root=at(a+da,-(b+db),top+.049),height=.14+noise(k,j+42)*.28,tip=at(a+da+.07*Math.sin(k),-(b+db+.06*Math.cos(k)),top+.049+height);bar(group,root,tip,.006,vineMaterial);
+      for(const sign of [-1,1]){const lp=[tip[0],tip[1]-.07,tip[2]];leaf(group,lp,.10+noise(k,j+51)*.12,sign>.0?.8:2.4,[0x647146,0x7d8350,0x8e8957][(k+j)%3],rotation+k*.9);}
+     }
+    }
+    // A few fallen strips of flashing remain flat beside the parapet.
+    for(const sign of [-1,1]){const strip=roof(sign*W*.37,D*.25,top+.053,.065,.035,1.1+index*.16,iron);strip.rotateY(sign*.23);}
    }
    // Rooftop equipment sits on the deck, never at the original uncut height.
    const roomW=Math.min(3.2,W*.35),roomD=Math.min(3.4,D*.23),roomB=D-roomD/2-.8,roomA=-W*.20;
