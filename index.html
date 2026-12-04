@@ -104,6 +104,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="./camp-vegetation.js"></script>
 <script src="./hero-motion.js"></script>
 <script src="./shop-furniture.js?v=20261204"></script>
+<script src="./shop-planters.js?v=20261204"></script>
 <script>
 {
 const fig=document.getElementById('fig'),lblBox=document.getElementById('labels'),info=document.getElementById('info');
@@ -662,6 +663,7 @@ farI.material=slabI.material;
  const poleG=merge([[tr(new T.CylinderGeometry(.11,.17,9,8),0,4.5,0),0x9c968c],[tr(new T.BoxGeometry(1.8,.12,.12),0,8.4,0),0x5a4a3a],...[-.7,0,.7].map(o=>[tr(new T.CylinderGeometry(.05,.05,.18,6),o,8.55,0),0xd8d8d0])]);
  inst(poleG,lam(0xffffff,{vertexColors:true}),poles,true);inst(new T.BoxGeometry(.5,.8,.4),lam(0x7d7f7c),tr2,true);
  wiresM.geometry.dispose();wiresM.geometry=new T.BufferGeometry().setFromPoints(wl);wiresM.material.opacity=.85;}
+let originalShopPlanters,originalShopShrubs;const shopPlanterAnchors=[];
 // Mobiliario: tapas, rejillas, cestos, bicicleteros, maceteros y carteles de contramano
 {const holes=[],drains=[],bins=[],racks=[],plant=[],shrub=[],arrowP=[],arrowS=[];
  NS.slice(iL,iO+1).forEach(s=>{for(let v=ZV1+8;v<ZV2-6;v+=R(25,40))if(!nearInter(s.u,v,3))holes.push({x:s.u+R(-2,2),y:.012,z:-v})});
@@ -670,12 +672,12 @@ farI.material=slabI.material;
   if(!s.oro&&!s.two)arrowP.push({x:s.u+s.w/2+1.2,z:-(e.v+e.w/2+1.6),ry:s.dir>0?Math.PI/2:-Math.PI/2});if(j<=jS+2)arrowP.push({x:s.u-s.w/2-1.6,z:-(e.v-e.w/2-1.2),ry:e.dir>0?0:Math.PI})}
  sideRuns.forEach(r=>{for(let p=r.a+15;p<r.b;p+=R(35,50)){const u=r.ax==='v'?r.c+r.sg*.7:p,v=r.ax==='v'?p:r.c+r.sg*.7;if(nearInter(u,v,5))continue;bins.push({x:u,z:-v})}});
  BIZ.forEach(b=>{const l=b.lot;if(!l||!['bar','cafe','resto'].includes(b.t)||l.fu===undefined)return;for(const sgn of[-1,1]){const a=sgn*(l.w||8)*.42;
-  plant.push({x:l.pu+l.tu*a+l.fu*.6,y:.55,z:-(l.pv+l.tv*a+l.fv*.6),ry:Math.atan2(l.fu,-(l.fv||0))});shrub.push({x:l.pu+l.tu*a+l.fu*.6,y:1.2,z:-(l.pv+l.tv*a+l.fv*.6),c:pick([0x4f7d3a,0x5d8a40])})}
+  plant.push({lot:l,x:l.pu+l.tu*a+l.fu*.6,y:.55,z:-(l.pv+l.tv*a+l.fv*.6),ry:Math.atan2(l.fu,-(l.fv||0))});shrub.push({x:l.pu+l.tu*a+l.fu*.6,y:1.2,z:-(l.pv+l.tv*a+l.fv*.6),c:pick([0x4f7d3a,0x5d8a40])})}
   if(b.t==='cafe')for(let k=0;k<3;k++){const a=-1.2+k*1.2;racks.push({x:l.pu+l.tu*a+l.fu*2.6,y:.45,z:-(l.pv+l.tv*a+l.fv*2.6),ry:Math.atan2(l.fu,-(l.fv||0))+Math.PI/2})}});
  inst(new T.CylinderGeometry(.36,.36,.02,16),lam(0x2a2a2a),holes,false);inst(new T.BoxGeometry(1,.02,.4),lam(0x1d1d1d),drains,false);
  inst(merge([[tr(new T.CylinderGeometry(.04,.04,1.1,6),0,.55,0),0x555555],[tr(new T.CylinderGeometry(.22,.19,.5,10),0,1.05,0),0xd9762b]]),lam(0xffffff,{vertexColors:true}),bins,true);
  inst(new T.TorusGeometry(.4,.035,5,12,Math.PI),lam(0x6a6a6a),racks,false);
- inst(new T.BoxGeometry(1,1,1).scale(.9,.9,.9),lam(0x9a958c),plant,true);inst(new T.IcosahedronGeometry(.55,1),lam(0xffffff,{flatShading:true}),shrub,true);
+ shopPlanterAnchors.push(...plant);originalShopPlanters=inst(new T.BoxGeometry(1,1,1).scale(.9,.9,.9),lam(0x9a958c),plant,true);originalShopShrubs=inst(new T.IcosahedronGeometry(.55,1),lam(0xffffff,{flatShading:true}),shrub,true);
  const arrT=ctex(128,48,(g,w,h)=>{g.fillStyle='#1d3f8f';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(14,19,70,10);g.beginPath();g.moveTo(84,8);g.lineTo(114,24);g.lineTo(84,40);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(3,3,w-6,h-6)});
  arrowP.forEach(o=>arrowS.push({x:o.x,y:2.6,z:o.z,ry:o.ry}));
  inst(new T.CylinderGeometry(.035,.035,2.9,5).translate(0,1.45,0),lam(0x666666),arrowP,false);inst(new T.PlaneGeometry(.9,.34),new T.MeshLambertMaterial({map:arrT,side:T.DoubleSide}),arrowS,false);}
@@ -742,6 +744,7 @@ const applyCut=on=>{bInst.instanceMatrix.array.set(on?bCut:bOrig);bInst.instance
  corners.forEach(c=>{c.mesh.scale.y=on?c.cut/c.h:1})};
 const campBuildings=buildCampBuildings({T,GU,scene,lots:bodies,doors,signs,origin:NS[iO].u});
 const abandonedShopFurniture=buildAbandonedShopFurniture({T,GU,parent:apocG,awnings,tables,umbrellas:umbs,doors});
+const abandonedShopPlanters=buildAbandonedShopPlanters({T,GU,parent:apocG,anchors:shopPlanterAnchors,doors,furnitureSolids:abandonedShopFurniture.solids});
 // Escombros, hierros y montañas de cascotes
 const rub=[],rebar=[],rubC=[0x8a8378,0x6f685e,0x9c5a43,0xa59c8c,0x5b544b,0x7d6f5f];
 const cen=l=>l.corner?[l.cu+l.su*6.5,l.cv+l.sv*6.5,5,5]:[l.cu,l.cv,(l.fu?l.d:l.w)/2.3,(l.fu?l.w:l.d)/2.3];
@@ -910,7 +913,7 @@ const skies={};for(const k in APOC)skies[k]=skyTex(APOC[k].top,APOC[k].hor);
 const apocCol={asph:[0xffffff,0xc9bfae],slab:[0xffffff,0xbab09d],patio:[0xffffff,0x9c8a5a],med:[0xffffff,0xa38c58]};
 const setEra=e=>{era=e;const on=e==='apoc';
  document.getElementById('eNow').setAttribute('aria-pressed',!on);document.getElementById('eApoc').setAttribute('aria-pressed',on);
- campBuildings.setEra(on);originalShopAwnings.visible=originalShopTables.visible=originalShopUmbrellas.visible=!on;apocG.visible=on;crownsI.visible=palmsI.visible=lampMesh.visible=wiresM.visible=!on;uApoc.value=on?1:0;applyCut(on);
+ campBuildings.setEra(on);originalShopAwnings.visible=originalShopTables.visible=originalShopUmbrellas.visible=originalShopPlanters.visible=originalShopShrubs.visible=!on;apocG.visible=on;crownsI.visible=palmsI.visible=lampMesh.visible=wiresM.visible=!on;uApoc.value=on?1:0;applyCut(on);
  asph.material.color.set(apocCol.asph[+on]);slabI.material.color.set(apocCol.slab[+on]);patioI.material.color.set(apocCol.patio[+on]);medMs.forEach(m=>m.material.color.set(apocCol.med[+on]));
  document.querySelector('h1').textContent=on?'Pichincha después de la guerra: de Salta a Brown, entre Pueyrredón y Oroño':'Pichincha en detalle: de Salta a Brown, entre Pueyrredón y Oroño';
  setMode(mode)};
@@ -1048,6 +1051,7 @@ block(585,619.5,10,34);block(416.5,426,132,148,2);
 campBlocks.forEach(([u1,u2,v1,v2])=>block(Math.min(u1,u2),Math.max(u1,u2),v1,v2,2));block(NS[iO].u-1.2,NS[iO].u+1.2,70.8,73.2,2);
 campStreetDetails.solids.forEach(rect=>block(...rect,2));
 abandonedShopFurniture.solids.forEach(rect=>block(...rect,2));
+abandonedShopPlanters.solids.forEach(rect=>block(...rect,2));
 const blocked=(u,v)=>{const a=Math.floor((u-ZU1)/GS),b=Math.floor((v-ZV1)/GS);if(a<0||b<0||a>=GW||b>=GH||u<ZU1+1||u>ZU2-1||v<ZV1+1||v>ZV2-1)return true;const g=grid[b*GW+a];return g===1||(g===2&&era==='apoc')};
 const free=(u,v)=>!blocked(u+.3,v)&&!blocked(u-.3,v)&&!blocked(u,v+.3)&&!blocked(u,v-.3);
 const groundAt=(u,v)=>{if(Math.abs(u-NS[iO].u)<8&&!EW.some(e=>Math.abs(v-e.v)<e.w/2+1))return .3;
