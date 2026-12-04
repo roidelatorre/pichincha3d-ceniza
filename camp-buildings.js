@@ -40,7 +40,7 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    // All damage is attached to the existing surfaces; parcel and roof geometry are retained.
    const outline=[[-.48,-.38],[-.28,-.52],[.02,-.42],[.23,-.49],[.46,-.24],[.36,-.03],[.49,.23],[.21,.47],[-.03,.39],[-.29,.49],[-.46,.16],[-.34,-.04]];
    function patch(a,y,w,h){
-    for(const [scale,off,mat]of [[1,.041,frameMat],[.88,.045,material(0xc8a383,'brick')]]){const points=outline.map(([u,v])=>at(a+u*w*scale,off,y+v*h*scale)),g=new T.BufferGeometry(),tri=[];for(let k=1;k<points.length-1;k++)tri.push(0,k,k+1);g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute(outline.flatMap(([u,v])=>[(u+.5)*w/1.8,(v+.5)*h/1.8]),2));g.setIndex(tri);g.computeVertexNormals();add(group,g,mat,[0,0,0],0,false);}
+    for(const [scale,off,mat]of [[1,.041,material(0x9f9986)],[.95,.045,material(0xc8a383,'brick')]]){const points=outline.map(([u,v],k)=>{const rough=.72+noise(k+a*7,y*11)*.42;return at(a+u*w*scale*rough,off,y+v*h*scale*rough);}),g=new T.BufferGeometry(),tri=[];for(let k=1;k<points.length-1;k++)tri.push(0,k,k+1);g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute(outline.flatMap(([u,v])=>[(u+.5)*w/1.8,(v+.5)*h/1.8]),2));g.setIndex(tri);g.computeVertexNormals();add(group,g,mat,[0,0,0],0,false);}
    }
    function creeper(a,y,length,off=.26){let previous=at(a,off,y);
     for(let k=1;k<=8;k++){const t=k/8,p=at(a+Math.sin(t*5+index)*.11,off+.018*Math.sin(t*4),y-length*t);bar(group,previous,p,.009,vineMaterial);previous=p;
@@ -82,7 +82,7 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    }
    if(damaged){
     // Exposed render sits on corner piers and below slab edges, clear of openings and doors.
-    for(const side of [-1,1])for(let f=0;f*l.fh<height-1.5;f+=2){const y=.15+f*l.fh+1.1;if(y+.8<height)patch(side*(W/2-.55),y,.52,1.25+noise(f,index)*.6);}
+    for(const side of [-1,1])for(let f=0;f*l.fh<height-1.5;f+=2){const y=.15+f*l.fh+1.1;if(y+.8<height&&noise(f+side*8,index+29)>.52)patch(side*(W/2-.55),y+noise(f,index)*.25,.38+noise(f,4)*.17,.65+noise(f,index)*1.05);}
     if(height>7)patch(-W*.27,.15+l.fh-.42,1.35,.38);
    }
    // Windows follow the same grid used by the original facade shader.
@@ -99,7 +99,7 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
       for(const sign of [-1,1])front(a+sign*(ww/2+.055),.10,(upper+bottom)/2,.11,h+.14,.23,frameMat);
       front(a,.15,bottom-.06,ww+.30,.13,.40,trim);front(a,.09,upper+.06,ww+.20,.12,.22,trim);
       front(a,.075,(upper+bottom)/2,.045,h,.08,iron,false);front(a,.078,bottom+h*.69,ww,.045,.08,iron,false);
-      if(damaged&&col>0&&(noise(col,index+f*7)>.37||(f===0&&col%2===0))){const pier=a-cell/2,doorHere=doors.some(e=>e.lot===l&&Math.abs(pier-((e.x-l.pu)*l.tu+(-e.z-l.pv)*l.tv))<e.sx/2+.5&&bottom<e.y+e.sy/2);if(!doorHere)patch(pier,bottom+h*.52,Math.min(.64,cell-ww-.22),h*.72);}
+      if(damaged&&col>0&&(noise(col,index+f*7)>.84||(f===0&&col===2))){const pier=a-cell/2,doorHere=doors.some(e=>e.lot===l&&Math.abs(pier-((e.x-l.pu)*l.tu+(-e.z-l.pv)*l.tv))<e.sx/2+.5&&bottom<e.y+e.sy/2);if(!doorHere)patch(pier,bottom+h*(.36+noise(col,f+61)*.3),Math.min(.35+noise(col,f+82)*.28,cell-ww-.22),h*(.3+noise(col,f+57)*.36));}
       if(damaged&&noise(col+index*23,f+71)>.69){
        // An irregular missing pane masks the glazing; shards stay inside its existing frame.
        const sign=noise(col,f+43)>.5?1:-1,center=a+sign*ww*.24,bw=ww*.39,bh=h*.67,cy=bottom+h*.50;
