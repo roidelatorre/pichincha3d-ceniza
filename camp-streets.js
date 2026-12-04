@@ -53,6 +53,14 @@ function buildCampStreets({T,GU,parent,origin,trees,doors}){
    const image=c.getImageData(0,0,width,height),data=image.data;
    for(let i=0;i<data.length;i+=4){const k=i/4,n=(hash(k,3)-.5)*25;data[i]=79+n;data[i+1]=80+n;data[i+2]=73+n;data[i+3]=255;}c.putImageData(image,0,0);
    for(let k=0;k<170;k++){const x=random()*width,y=random()*height;c.fillStyle=k%2?'#bbb29b12':'#171f1812';c.beginPath();c.ellipse(x,y,10+random()*110,20+random()*200,random(),0,7);c.fill();}
+   // Old cast-iron covers sit flush with the asphalt, with their own wear and setting ring.
+   for(const v of [57.5,96.2]){const u=O+side*16.9,r=.39;
+    c.fillStyle='#777568';c.beginPath();c.ellipse(X(u),Y(v),r*sx,r*sy,0,0,7);c.fill();
+    c.fillStyle='#363f38';c.beginPath();c.ellipse(X(u),Y(v),(r-.055)*sx,(r-.055)*sy,0,0,7);c.fill();
+    c.save();c.beginPath();c.ellipse(X(u),Y(v),.30*sx,.30*sy,0,0,7);c.clip();
+    for(let k=-5;k<=5;k++){stroke(c,[[X(u-.35),Y(v+k*.07)],[X(u+.35),Y(v+k*.07)]],'#717265',.012*sx);stroke(c,[[X(u+k*.07),Y(v-.35)],[X(u+k*.07),Y(v+.35)]],'#697160',.009*sx);}c.restore();
+    stroke(c,[[X(u-r),Y(v-.16)],[X(u-r-.14),Y(v-.23)],[X(u-r-.30),Y(v-.18)]],'#303a30',.015*sx);
+   }
    // Service repair follows the curb; its longitudinal seam is narrower than a lane.
    const trenchU=side<0?O-19.6:O+19.6;
    const repair=[[trenchU-.33,42],[trenchU+.4,42.2],[trenchU+.37,61.2],[trenchU-.35,61]];
@@ -105,9 +113,18 @@ function buildCampStreets({T,GU,parent,origin,trees,doors}){
     for(let k=0;k<36;k++){const du=(hash(k,i)-.5)*.36,dv=(hash(i,k+9)-.5)*.64;c.fillStyle=k%2?'#969077':'#4b5944';c.fillRect(X(u+du),Y(v+dv),.018*sx,.024*sy);}
     cracks.push([u,v,.157]);
    }
+   // Subtle repair strips and moss in joints near the drainage points; tile scale stays fixed.
+   for(const v of [44.2,81.2,105.8]){const edge=side<0?rect[1]:rect[0];
+    for(let k=0;k<85;k++){const u=edge+side*(.04+random()*.27),vv=v+(random()-.5)*1.5;c.fillStyle=k%3?'#6f74542e':'#354a3226';c.beginPath();c.ellipse(X(u),Y(vv),.025*sx,.06*sy,0,0,7);c.fill();}
+   }
    // Wall-base damp and curb grime have soft, irregular transitions.
    for(let k=0;k<240;k++){const u=side<0?rect[0]+random()*.24:rect[1]-random()*.24,v=32+random()*86;c.fillStyle='#38482d18';c.beginPath();c.ellipse(X(u),Y(v),.10*sx,(.15+random()*.4)*sy,0,0,7);c.fill();}
   },.155);
+ }
+ // Recessed gutter grates: low profile and placed beside the curb, outside walking routes.
+ for(const side of [-1,1])for(const v of [44.2,81.2,105.8]){const u=O+side*20.62;
+  box(.45,.014,.72,0x343c34,u,.026,v);for(const dx of [-.24,.24])box(.035,.025,.78,0x686b5b,u+dx,.036,v);
+  for(let k=0;k<9;k++)box(.46,.025,.026,k%3?0x646959:0x7d7157,u,.039,v-.32+k*.08);
  }
  // Individual granite curb caps with joints, including shallow broken corners.
  for(const side of [-1,1])for(let v=32.5;v<118;v+=1.02){if(Math.abs(v-69)<1.7)continue;

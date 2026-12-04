@@ -43,7 +43,7 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
   // Pale ash, small twigs and leaf litter collect at shelters rather than covering every surface.
   for(const [du,v]of [[4.3,63],[-4.2,61.5],[-4.1,46],[4.2,97],[-4.3,98],[-5.1,82]])for(let k=0;k<160;k++){const x=X(du+(random()-.5)*5),y=Y(v+(random()-.5)*7);c.fillStyle=k%4?'#aca08355':'#252c2244';c.fillRect(x,y,.5+random()*1.4,1+random()*3);}
   for(let v=39;v<106;v+=1.2)for(const side of [-1,1]){c.fillStyle='#34392e55';c.beginPath();c.ellipse(X(side*.19),Y(v+side*.2),1.4,3,side*.12,0,7);c.fill();}
- },512,2048);
+ },768,2048);
  const terrain=mesh(new T.PlaneGeometry(16,86),new T.MeshLambertMaterial({map:groundMap}),U(0),.324,Z(75));terrain.rotation.x=-Math.PI/2;terrain.castShadow=false;
  // Curved surfaces with UVs: cloth follows gravity; corrugation has actual depth.
  function surface(nu,nv,point,material){const positions=[],uv=[],indices=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){positions.push(...point(i/nu,j/nv));uv.push(i/nu,j/nv);}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+nu+1;indices.push(a,b,a+1,a+1,b,b+1);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();return mesh(geo,material);}
