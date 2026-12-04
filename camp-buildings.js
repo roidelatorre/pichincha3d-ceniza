@@ -24,6 +24,12 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
  const baseBox=new T.BoxGeometry(1,1,1);
  function box(group,p,w,h,d,mat,ry=0,shadow=true){const g=baseBox.clone();g.scale(w,h,d);return add(group,g,mat,p,ry,shadow);}
  function bar(group,a,b,r,mat=iron){const av=new T.Vector3(...a),bv=new T.Vector3(...b),delta=bv.clone().sub(av);const m=add(group,new T.CylinderGeometry(r,r,delta.length(),6),mat,av.add(bv).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return m;}
+ const foliageMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+ const vineMaterial=material(0x596044),interior=material(0x111c17),shardMaterial=material(0x75867c);
+ function leaf(group,p,size,angle,color,rotation=0){const c=new T.Color(color),u=Math.cos(angle),v=Math.sin(angle),w=size*.32;
+  const pts=[[0,0,0],[u*size*.46-v*w,v*size*.46+u*w,.025],[u*size*.5,v*size*.5,.065],[u*size,v*size,0],[u*size*.46+v*w,v*size*.46-u*w,.025]],ids=[0,1,2,1,3,2,3,4,2,4,0,2],positions=[],colors=[];
+  for(const i of ids){positions.push(...pts[i]);colors.push(c.r,c.g,c.b);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();add(group,g,foliageMaterial,p,rotation,false);
+ }
  const validation=[];
  function build(group,damaged){
   for(const [index,l] of selected.entries()){
@@ -31,6 +37,16 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    const at=(a,o,y)=>[l.pu+l.tu*a+l.fu*o,y,-(l.pv+l.tv*a+l.fv*o)];
    const front=(a,o,y,w,h,d,m,shadow=true)=>box(group,at(a,o,y),w,h,d,m,rotation,shadow);
    const roof=(a,b,y,w,h,d,m)=>front(a,-b,y,w,h,d,m);
+   // All damage is attached to the existing surfaces; parcel and roof geometry are retained.
+   const outline=[[-.48,-.38],[-.28,-.52],[.02,-.42],[.23,-.49],[.46,-.24],[.36,-.03],[.49,.23],[.21,.47],[-.03,.39],[-.29,.49],[-.46,.16],[-.34,-.04]];
+   function patch(a,y,w,h){
+    for(const [scale,off,mat]of [[1,.041,frameMat],[.88,.045,material(0xc8a383,'brick')]]){const points=outline.map(([u,v])=>at(a+u*w*scale,off,y+v*h*scale)),g=new T.BufferGeometry(),tri=[];for(let k=1;k<points.length-1;k++)tri.push(0,k,k+1);g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute(outline.flatMap(([u,v])=>[(u+.5)*w/1.8,(v+.5)*h/1.8]),2));g.setIndex(tri);g.computeVertexNormals();add(group,g,mat,[0,0,0],0,false);}
+   }
+   function creeper(a,y,length,off=.26){let previous=at(a,off,y);
+    for(let k=1;k<=8;k++){const t=k/8,p=at(a+Math.sin(t*5+index)*.11,off+.018*Math.sin(t*4),y-length*t);bar(group,previous,p,.009,vineMaterial);previous=p;
+     for(const sign of [-1,1]){const lp=at(a+Math.sin(t*5+index)*.11+sign*.07,off+.04,y-length*t+.02);leaf(group,lp,.13+noise(k,index)*.12,sign>0?.45:2.6,[0x647146,0x7d8350,0x8e8957][k%3],rotation);}
+    }
+   }
    const tint=new T.Color(l.c).lerp(new T.Color(0xcac3ae),.55).getHex();const trim=material(tint,'stone');
    validation.push({front:[l.pu,l.pv],damaged,roofHeight:top,bodyHeight:height,footprint:[W,D]});
    // A closed deck, bounded by this parcel, replaces the blank default box top.
@@ -64,6 +80,11 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
      const brick=material(0xc8a383,'brick',true);add(group,g,brick,[0,0,0]);
     }
    }
+   if(damaged){
+    // Exposed render sits on corner piers and below slab edges, clear of openings and doors.
+    for(const side of [-1,1])for(let f=0;f*l.fh<height-1.5;f+=2){const y=.15+f*l.fh+1.1;if(y+.8<height)patch(side*(W/2-.55),y,.52,1.25+noise(f,index)*.6);}
+    if(height>7)patch(-W*.27,.15+l.fh-.42,1.35,.38);
+   }
    // Windows follow the same grid used by the original facade shader.
    if(l.frente===undefined){
     const house=l.fh>3.8,n=Math.max(1,Math.floor(W/(house?3.4:3))),cell=W/n,ww=cell*(house?.4:.68);
@@ -78,6 +99,16 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
       for(const sign of [-1,1])front(a+sign*(ww/2+.055),.10,(upper+bottom)/2,.11,h+.14,.23,frameMat);
       front(a,.15,bottom-.06,ww+.30,.13,.40,trim);front(a,.09,upper+.06,ww+.20,.12,.22,trim);
       front(a,.075,(upper+bottom)/2,.045,h,.08,iron,false);front(a,.078,bottom+h*.69,ww,.045,.08,iron,false);
+      if(damaged&&col>0&&(noise(col,index+f*7)>.37||(f===0&&col%2===0))){const pier=a-cell/2,doorHere=doors.some(e=>e.lot===l&&Math.abs(pier-((e.x-l.pu)*l.tu+(-e.z-l.pv)*l.tv))<e.sx/2+.5&&bottom<e.y+e.sy/2);if(!doorHere)patch(pier,bottom+h*.52,Math.min(.64,cell-ww-.22),h*.72);}
+      if(damaged&&noise(col+index*23,f+71)>.69){
+       // An irregular missing pane masks the glazing; shards stay inside its existing frame.
+       const sign=noise(col,f+43)>.5?1:-1,center=a+sign*ww*.24,bw=ww*.39,bh=h*.67,cy=bottom+h*.50;
+       const edge=[[-.45,-.50],[-.50,-.12],[-.31,.04],[-.47,.49],[-.09,.37],[.03,.50],[.24,.31],[.48,.44],[.36,.06],[.49,-.21],[.23,-.46],[-.08,-.38]],pts=edge.map(([u,v])=>at(center+u*bw,.046,cy+v*bh)),g=new T.BufferGeometry(),tri=[];
+       for(let k=1;k<pts.length-1;k++)tri.push(0,k+1,k);g.setAttribute('position',new T.Float32BufferAttribute(pts.flat(),3));g.setIndex(tri);g.computeVertexNormals();add(group,g,interior,[0,0,0],0,false);
+       for(const k of [1,4,7,10]){const n=(k+1)%pts.length,p0=at(center+edge[k][0]*bw,.050,cy+edge[k][1]*bh),p1=at(center+edge[n][0]*bw,.050,cy+edge[n][1]*bh);bar(group,p0,p1,.007,shardMaterial);
+        if(k===1||k===7){const tip=at(center+edge[k][0]*bw*.64,.052,cy+edge[k][1]*bh*.66),shard=new T.BufferGeometry();shard.setAttribute('position',new T.Float32BufferAttribute([...p0,...tip,...p1],3));shard.setAttribute('uv',new T.Float32BufferAttribute([0,0,.5,1,1,0],2));shard.computeVertexNormals();add(group,shard,shardMaterial,[0,0,0],0,false);}}
+
+      }
       // Deep sill returns and a sheltered reveal give the opening a visible thickness.
       for(const side of [-1,1])front(a+side*(ww/2-.025),.045,(upper+bottom)/2,.05,h,.09,iron,false);
       if(damaged&&noise(col+index*7,f+51)>.35){add(group,new T.PlaneGeometry(ww+.18,.40+noise(col,f)*.35),dampMaterial,at(a,.032,bottom-.34),rotation,false);}
@@ -102,6 +133,8 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
      for(const side of [-1,1])front(side*span/2,off-.52,y+.62,.05,1.0,1.06,iron);
      front(0,.62,y-.12,span,.14,1.24,trim);
      front(0,1.20,y-.21,span,.10,.13,iron,false);
+     if(damaged&&(floor===1||floor%3===index%3)){creeper(floor===1?span*.12:-span*.31,y-.05,.65+noise(floor,index)*1.05,1.29);if(floor===1)creeper(-span*.22,y-.05,.90,1.29);}
+
      for(const a of [-span*.34,span*.34]){front(a,.38,y-.36,.18,.40,.55,trim);front(a,.59,y-.27,.26,.14,.62,masonry);}
      if(damaged&&floor%3===index%3){const a=span*.28;front(a,.88,y+.26,.52,.32,.34,material(0x737359));front(a,.88,y+.43,.62,.05,.42,trim);}
 
@@ -135,6 +168,16 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    }
    // Small chimney stacks with dark open flues and a cap supported above the opening.
    if(l.type==='house'||index===3){const a=W*.27,b=D*.71;roof(a,b,top+.43,.56,.80,.62,material(0xa88c70,'brick'));roof(a,b,top+.85,.39,.025,.43,iron);for(const sign of [-1,1])roof(a+sign*.25,b,top+.94,.05,.18,.49,masonry);roof(a,b,top+1.06,.72,.10,.78,masonry);}
+   if(damaged){
+    // Cornice damp and rooted ivy form small groups instead of a repeated green fringe.
+    for(const a of [-W*.36,W*.28])creeper(a,top+.18,.8+noise(a,index)*1.5,.28);
+    for(const sign of [-1,1]){
+     const a=sign*W*.34,b=.65+index*.34,p=at(a,-b,top+.08);
+     for(let k=0;k<7;k++){const angle=k*.9,h=.15+noise(k,index)*.20,tip=at(a+Math.cos(angle)*.13,-(b+Math.sin(angle)*.13),top+.08+h);bar(group,p,tip,.006,vineMaterial);leaf(group,tip,.13,angle,[0x647146,0x7d8350,0x8e8957][k%3],rotation+k*.73);}
+     // Small mineral fragments remain on the deck beside the weathered pretil.
+     for(let k=0;k<7;k++)roof(a+(noise(k,2)-.5)*.65,b+(noise(k,3)-.5)*.45,top+.085,.10+noise(k,4)*.13,.08,.08+noise(k,5)*.12,masonry);
+    }
+   }
    // Rooftop equipment sits on the deck, never at the original uncut height.
    const roomW=Math.min(3.2,W*.35),roomD=Math.min(3.4,D*.23),roomB=D-roomD/2-.8,roomA=-W*.20;
    roof(roomA,roomB,top+.78,roomW,1.5,roomD,material(0xb4aa92,'plaster'));
