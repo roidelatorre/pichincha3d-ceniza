@@ -19,6 +19,7 @@ WASD o flechas para caminar, Shift para correr, arrastrar para girar. Los botone
 - `camp-buildings.js`: edificios frente al refugio.
 - `camp-streets.js`: calles y veredas, desgaste y corredores transitables.
 - `camp-vegetation.js`: árboles y vegetación local.
+- `shop-furniture.js`: toldos rotos y mobiliario abandonado junto a los locales, con una franja peatonal libre.
 - `hero-motion.js`: zancada, apoyos y transiciones del personaje a partir de la distancia recorrida.
 - `fuentes/`: originales de texturas y gráficos.
 - `tools/`: herramientas para reconstruir atlas y una prueba básica sin navegador.

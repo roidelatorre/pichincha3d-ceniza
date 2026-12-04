@@ -103,6 +103,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="./camp-streets.js"></script>
 <script src="./camp-vegetation.js"></script>
 <script src="./hero-motion.js"></script>
+<script src="./shop-furniture.js?v=20261204"></script>
 <script>
 {
 const fig=document.getElementById('fig'),lblBox=document.getElementById('labels'),info=document.getElementById('info');
@@ -428,13 +429,13 @@ all.forEach(l=>{
    for(let p=0;p<2;p++)part(sitters,l,al+(p?.55:-.55),of,0,1,1,1,pick([0x2f5d9e,0x7a2e14,0x2b2b2b,0xe6d3b3,0x556b2f,0x9c4a33]))}}
 });
 const box1=new T.BoxGeometry(1,1,1);
-inst(box1,lam(0xffffff),cornices,true);inst(box1,lam(0xffffff),caps,true);inst(box1,lam(0xffffff),doors,false);inst(box1,lam(0xffffff,{side:T.DoubleSide}),awnings,true);
+inst(box1,lam(0xffffff),cornices,true);inst(box1,lam(0xffffff),caps,true);inst(box1,lam(0xffffff),doors,false);const originalShopAwnings=inst(box1,lam(0xffffff,{side:T.DoubleSide}),awnings,true);
 inst(box1,lam(0xffffff),balcs,true);inst(box1,lam(0x9fc3d0,{transparent:true,opacity:.4}),rails,false,false);
 inst(box1,lam(0xffffff),acs,false);inst(box1,lam(0xb9b6b0),roofbox,true);inst(box1,lam(0xffffff,{emissive:0x222222}),signs,false);
 inst(new T.CylinderGeometry(.55,.55,1.2,10),lam(0x222222),tanks,true);
-inst(new T.CylinderGeometry(.45,.45,1,10),lam(0xffffff),tables,false);
+const originalShopTables=inst(new T.CylinderGeometry(.45,.45,1,10),lam(0xffffff),tables,false);
 const umbG=merge([[new T.ConeGeometry(1.2,.5,8),0xffffff],[tr(new T.CylinderGeometry(.03,.03,2.2,4),0,-1.1,0),0x555555]]);
-inst(umbG,lam(0xffffff,{vertexColors:true}),umbs,true);
+const originalShopUmbrellas=inst(umbG,lam(0xffffff,{vertexColors:true}),umbs,true);
 // Estacionamiento a cielo abierto
 const parked=[];
 lots.filter(l=>l.type==='parking').forEach(l=>{const g=new T.Mesh(new T.BoxGeometry(l.fu?l.d:l.w,.05,l.fu?l.w:l.d),lam(0x6d6d6f));g.position.set(l.cu,.18,-l.cv);g.receiveShadow=true;scene.add(g);
@@ -740,6 +741,7 @@ const applyCut=on=>{bInst.instanceMatrix.array.set(on?bCut:bOrig);bInst.instance
  lotMeshes.forEach(im=>{const a=im.instanceMatrix.array;a.set(im.userData.orig);if(on)im.userData.list.forEach((it,k)=>{const L=it.lot;if(L&&L.cut!==undefined&&L.cut<L.h-.5&&it.y>.15+L.cut-.4)a.fill(0,k*16,k*16+16)});im.instanceMatrix.needsUpdate=true});
  corners.forEach(c=>{c.mesh.scale.y=on?c.cut/c.h:1})};
 const campBuildings=buildCampBuildings({T,GU,scene,lots:bodies,doors,signs,origin:NS[iO].u});
+const abandonedShopFurniture=buildAbandonedShopFurniture({T,GU,parent:apocG,awnings,tables,umbrellas:umbs,doors});
 // Escombros, hierros y montañas de cascotes
 const rub=[],rebar=[],rubC=[0x8a8378,0x6f685e,0x9c5a43,0xa59c8c,0x5b544b,0x7d6f5f];
 const cen=l=>l.corner?[l.cu+l.su*6.5,l.cv+l.sv*6.5,5,5]:[l.cu,l.cv,(l.fu?l.d:l.w)/2.3,(l.fu?l.w:l.d)/2.3];
@@ -908,7 +910,7 @@ const skies={};for(const k in APOC)skies[k]=skyTex(APOC[k].top,APOC[k].hor);
 const apocCol={asph:[0xffffff,0xc9bfae],slab:[0xffffff,0xbab09d],patio:[0xffffff,0x9c8a5a],med:[0xffffff,0xa38c58]};
 const setEra=e=>{era=e;const on=e==='apoc';
  document.getElementById('eNow').setAttribute('aria-pressed',!on);document.getElementById('eApoc').setAttribute('aria-pressed',on);
- campBuildings.setEra(on);apocG.visible=on;crownsI.visible=palmsI.visible=lampMesh.visible=wiresM.visible=!on;uApoc.value=on?1:0;applyCut(on);
+ campBuildings.setEra(on);originalShopAwnings.visible=originalShopTables.visible=originalShopUmbrellas.visible=!on;apocG.visible=on;crownsI.visible=palmsI.visible=lampMesh.visible=wiresM.visible=!on;uApoc.value=on?1:0;applyCut(on);
  asph.material.color.set(apocCol.asph[+on]);slabI.material.color.set(apocCol.slab[+on]);patioI.material.color.set(apocCol.patio[+on]);medMs.forEach(m=>m.material.color.set(apocCol.med[+on]));
  document.querySelector('h1').textContent=on?'Pichincha después de la guerra: de Salta a Brown, entre Pueyrredón y Oroño':'Pichincha en detalle: de Salta a Brown, entre Pueyrredón y Oroño';
  setMode(mode)};
@@ -1045,6 +1047,7 @@ corners.forEach(c=>{block(Math.min(c.cu,c.cu+c.su*c.cs)+.2,Math.max(c.cu,c.cu+c.
 block(585,619.5,10,34);block(416.5,426,132,148,2);
 campBlocks.forEach(([u1,u2,v1,v2])=>block(Math.min(u1,u2),Math.max(u1,u2),v1,v2,2));block(NS[iO].u-1.2,NS[iO].u+1.2,70.8,73.2,2);
 campStreetDetails.solids.forEach(rect=>block(...rect,2));
+abandonedShopFurniture.solids.forEach(rect=>block(...rect,2));
 const blocked=(u,v)=>{const a=Math.floor((u-ZU1)/GS),b=Math.floor((v-ZV1)/GS);if(a<0||b<0||a>=GW||b>=GH||u<ZU1+1||u>ZU2-1||v<ZV1+1||v>ZV2-1)return true;const g=grid[b*GW+a];return g===1||(g===2&&era==='apoc')};
 const free=(u,v)=>!blocked(u+.3,v)&&!blocked(u-.3,v)&&!blocked(u,v+.3)&&!blocked(u,v-.3);
 const groundAt=(u,v)=>{if(Math.abs(u-NS[iO].u)<8&&!EW.some(e=>Math.abs(v-e.v)<e.w/2+1))return .3;
