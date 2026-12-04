@@ -6,14 +6,20 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
  const modern=new T.Group(),ruins=new T.Group();root.add(modern,ruins);
  const loader=new T.TextureLoader(),maps={};
  for(const [name,file] of [['stone','limestone'],['brick','exposed-brick'],['plaster','lime']]){const t=loader.load('fuentes/rosario-facades-v1/'+file+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;maps[name]=t;}
- const colors=new Map(),material=(color,map)=>{const key=color+':'+(map||'');if(!colors.has(key))colors.set(key,new T.MeshLambertMaterial({color,map:map?maps[map]:null}));return colors.get(key);};
+ const colors=new Map(),material=(color,map,doubleSide=false)=>{const key=color+':'+(map||'')+':'+doubleSide;if(!colors.has(key))colors.set(key,new T.MeshLambertMaterial({color,map:map?maps[map]:null,side:doubleSide?T.DoubleSide:T.FrontSide}));return colors.get(key);};
  const noise=(a,b)=>{const n=Math.sin(a*113.1+b*47.7)*43758.5453;return n-Math.floor(n);};
  function canvasMap(draw,size=512){const c=document.createElement('canvas');c.width=c.height=size;draw(c.getContext('2d'),size);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t;}
  const terrace=canvasMap((c,n)=>{c.fillStyle='#a09a86';c.fillRect(0,0,n,n);for(let k=0;k<6500;k++){c.fillStyle=k%2?'#ddd1b429':'#403e3233';c.fillRect(noise(k,2)*n,noise(k,5)*n,1,1);}c.strokeStyle='#585e514f';c.lineWidth=2;for(let k=0;k<=n;k+=64){c.beginPath();c.moveTo(k,0);c.lineTo(k,n);c.moveTo(0,k);c.lineTo(n,k);c.stroke();}c.lineWidth=1;c.strokeStyle='#504d3d90';for(let k=0;k<13;k++){let x=noise(k,8)*n,y=noise(k,9)*n;c.beginPath();c.moveTo(x,y);for(let j=0;j<5;j++){x+=(noise(k,j+20)-.5)*30;y+=noise(k,j+31)*18;c.lineTo(x,y);}c.stroke();}});
  const tar=canvasMap((c,n)=>{c.fillStyle='#555e58';c.fillRect(0,0,n,n);for(let k=0;k<4500;k++){c.fillStyle=k%2?'#a6ab9130':'#1f302c30';c.fillRect(noise(k,7)*n,noise(k,6)*n,2,1);}for(let x=0;x<n;x+=82){c.fillStyle='#2c3c35';c.fillRect(x,0,3,n);c.fillStyle='#8b948447';c.fillRect(x+4,0,2,n);}});
  const timber=canvasMap((c,n)=>{c.fillStyle='#75624a';c.fillRect(0,0,n,n);for(let k=0;k<1900;k++){c.fillStyle=k%2?'#d0b68730':'#272b2350';c.fillRect(noise(k,3)*n,noise(k,2)*n,noise(k,8)*68+3,1);}c.fillStyle='#34392e';for(let x=0;x<n;x+=86)c.fillRect(x,0,3,n);});
+ const damp=canvasMap((c,n)=>{c.clearRect(0,0,n,n);for(let k=0;k<170;k++){const x=noise(k,91)*n,y=noise(k,92)*n;c.fillStyle=k%3?'rgba(39,47,35,.045)':'rgba(117,101,66,.04)';c.beginPath();c.ellipse(x,y,3+noise(k,93)*19,10+noise(k,94)*70,0,0,7);c.fill();}},256);
+ const dampMaterial=new T.MeshLambertMaterial({map:damp,transparent:true,depthWrite:false,color:0xaca58d});
+ maps.window=canvasMap((c,n)=>{c.fillStyle='#28362f';c.fillRect(0,0,n,n);const shade=c.createLinearGradient(0,0,n,n);shade.addColorStop(0,'#86907955');shade.addColorStop(.5,'#60786616');shade.addColorStop(1,'#0f1c1b75');c.fillStyle=shade;c.fillRect(0,0,n,n);
+  for(let k=0;k<650;k++){c.fillStyle=k%3?'#c9c8a008':'#0c191710';c.fillRect(noise(k,51)*n,noise(k,52)*n,1,4+noise(k,53)*25);}
+  c.fillStyle='#c3b99618';c.fillRect(0,n*.83,n,n*.17);c.strokeStyle='#a5b09a24';c.lineWidth=1;c.beginPath();c.moveTo(n*.76,0);c.lineTo(n*.69,n*.33);c.lineTo(n*.82,n*.54);c.stroke();
+ },256);
  const concrete=new T.MeshLambertMaterial({map:terrace,color:0xc9c4af}),membrane=new T.MeshLambertMaterial({map:tar,color:0xbbc4b4}),wood=new T.MeshLambertMaterial({map:timber,color:0xb9ad91});
- const iron=material(0x434a43),glass=material(0x26332f),frameMat=material(0xb1afa0),masonry=material(0xc4b69e,'stone');
+ const iron=material(0x434a43),glass=material(0xa2afa0,'window'),frameMat=material(0xb1afa0),masonry=material(0xc4b69e,'stone');
  function add(group,geo,mat,p,ry=0,shadow=true){const m=new T.Mesh(geo,mat);m.position.set(...p);m.rotation.y=ry;m.castShadow=shadow;m.receiveShadow=true;group.add(m);return m;}
  const baseBox=new T.BoxGeometry(1,1,1);
  function box(group,p,w,h,d,mat,ry=0,shadow=true){const g=baseBox.clone();g.scale(w,h,d);return add(group,g,mat,p,ry,shadow);}
@@ -44,11 +50,10 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    // Blind party walls remain blind, with plaster, floor traces and exposed brick.
    // No invented windows are placed on a boundary shared with another parcel.
    if(l.type!=='house')for(const sign of [-1,1]){
-    const sideMaterial=material(damaged?0x998e78:0xc0b9a6,'plaster');
     const sidePoint=(b,y,out=.025)=>at(sign*(W/2+out),-b,y);
     const geo=new T.BufferGeometry(),p=[sidePoint(.03,.16),sidePoint(D-.03,.16),sidePoint(D-.03,height+.14),sidePoint(.03,height+.14)];
     geo.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3));geo.setAttribute('uv',new T.Float32BufferAttribute([0,0,D/4,0,D/4,height/4,0,height/4],2));geo.setIndex(sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);geo.computeVertexNormals();
-    const wall=sideMaterial.clone();wall.side=T.DoubleSide;add(group,geo,wall,[0,0,0]);
+    const wall=material(damaged?0x998e78:0xc0b9a6,'plaster',true);add(group,geo,wall,[0,0,0]);
     for(let y=.15+l.fh;y<height-.25;y+=l.fh)box(group,sidePoint(D/2,y,.05),D-.05,.09,.11,trim,rotation+Math.PI/2);
     for(const b of [.32,D-.32])box(group,sidePoint(b,.15+height/2,.06),.18,height,.14,trim,rotation+Math.PI/2);
     if(damaged)for(const [b,y,pw,ph] of [[D*.27,Math.min(height*.30,8),Math.min(D*.24,4),2.2],[D*.70,height*.73,Math.min(D*.20,3.5),Math.min(height*.17,4.2)]]){
@@ -56,7 +61,7 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
      const points=edge.map(([u,v])=>sidePoint(b+u*pw,y+v*ph,.035)),g=new T.BufferGeometry(),tri=[];
      for(let i=1;i<edge.length-1;i++)tri.push(0,i,i+1);
      g.setAttribute('position',new T.Float32BufferAttribute(points.flat(),3));g.setAttribute('uv',new T.Float32BufferAttribute(edge.flatMap(([u,v])=>[(u+.5)*pw/2,(v+.5)*ph/2]),2));g.setIndex(tri);g.computeVertexNormals();
-     const brick=material(0xc8a383,'brick').clone();brick.side=T.DoubleSide;add(group,g,brick,[0,0,0]);
+     const brick=material(0xc8a383,'brick',true);add(group,g,brick,[0,0,0]);
     }
    }
    // Windows follow the same grid used by the original facade shader.
@@ -73,6 +78,17 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
       for(const sign of [-1,1])front(a+sign*(ww/2+.055),.10,(upper+bottom)/2,.11,h+.14,.23,frameMat);
       front(a,.15,bottom-.06,ww+.30,.13,.40,trim);front(a,.09,upper+.06,ww+.20,.12,.22,trim);
       front(a,.075,(upper+bottom)/2,.045,h,.08,iron,false);front(a,.078,bottom+h*.69,ww,.045,.08,iron,false);
+      // Deep sill returns and a sheltered reveal give the opening a visible thickness.
+      for(const side of [-1,1])front(a+side*(ww/2-.025),.045,(upper+bottom)/2,.05,h,.09,iron,false);
+      if(damaged&&noise(col+index*7,f+51)>.35){add(group,new T.PlaneGeometry(ww+.18,.40+noise(col,f)*.35),dampMaterial,at(a,.032,bottom-.34),rotation,false);}
+      if(house){
+       const pts=[];for(let k=0;k<=14;k++){const theta=Math.PI*k/14;pts.push(new T.Vector3(...at(a-Math.cos(theta)*(ww+.20)/2,.13,upper+.07+Math.sin(theta)*.34)));}
+       add(group,new T.TubeGeometry(new T.CatmullRomCurve3(pts),16,.055,5,false),trim,[0,0,0]);
+       front(a,.18,upper+.42,.22,.18,.25,masonry);
+      }else if(damaged&&noise(col+index*13,f+31)>.86){
+       const shutter=front(a-ww*.28,.19,(upper+bottom)/2,ww*.43,h*.94,.055,wood);shutter.rotation.y+=.24;
+       for(let k=0;k<4;k++)front(a+ww*.30,.11,bottom+h*(.12+k*.21),ww*.36,.028,.075,iron,false);
+      }
       // A few broken shutters and boarded bays share the existing window opening.
       if(damaged&&noise(col+index*11,f*2)>.74){for(let k=0;k<2;k++){const plank=front(a,.17,bottom+h*(.27+k*.4),ww+.1,.17,.08,wood);plank.rotateZ((k?.08:-.10));}}
      }
@@ -85,6 +101,10 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
      for(let a=-span/2;a<=span/2;a+=.46)front(a,off,y+.62,.035,.92,.05,iron,false);
      for(const side of [-1,1])front(side*span/2,off-.52,y+.62,.05,1.0,1.06,iron);
      front(0,.62,y-.12,span,.14,1.24,trim);
+     front(0,1.20,y-.21,span,.10,.13,iron,false);
+     for(const a of [-span*.34,span*.34]){front(a,.38,y-.36,.18,.40,.55,trim);front(a,.59,y-.27,.26,.14,.62,masonry);}
+     if(damaged&&floor%3===index%3){const a=span*.28;front(a,.88,y+.26,.52,.32,.34,material(0x737359));front(a,.88,y+.43,.62,.05,.42,trim);}
+
     }
    }
    // Follow the existing door locations instead of painting a second entrance.
@@ -98,12 +118,32 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
     // A threshold is shallow enough to remain within the existing doorstep.
     front(a,.31,.20,w+.25,.09,.65,masonry);
    }
+   // A few wall-mounted condensers occupy service bays, rather than repeating on every floor.
+   if(l.type!=='house')for(let f=1;f<l.fl;f+=3){const y=.15+f*l.fh+.60;if(y+.6>height-.7)continue;const a=(index%2?-1:1)*W*.38;
+    front(a,.38,y,.78,.48,.52,frameMat);front(a,.67,y,.69,.39,.045,iron,false);
+    const g=new T.TorusGeometry(.135,.018,4,12);add(group,g,iron,at(a-.12,.71,y),rotation,false);
+    for(const sign of [-1,1])front(a+sign*.29,.34,y-.32,.045,.18,.52,iron,false);
+    bar(group,at(a+.30,.20,y-.18),at(a+.30,.20,y-1.05),.019,iron);
+   }
    // Drain pipes attach to the wall and terminate at grade.
    const pipeA=W/2-.54;bar(group,at(pipeA,.25,.32),at(pipeA,.25,height-.30),.044,iron);for(let y=1;y<height;y+=3)front(pipeA,.25,y,.15,.04,.11,iron,false);
+   // Roof servicing follows the parcel axes; surface repairs never alter the building outline.
+   for(const sign of [-1,1])roof(sign*(W/2-.47),D/2,top+.045,.13,.025,D-.70,iron);
+   for(let b=2.1;b<D-1;b+=3.5){
+    if(index%2)roof(0,b,top+.047,W-.85,.016,.055,iron);
+    else if(damaged&&noise(b,index)>.45){const width=Math.min(W*.24,3.2),depth=1.15+noise(b,2);roof(W*.16,b,top+.044,width,.018,depth,membrane);roof(W*.16,b-depth/2,top+.058,width,.015,.035,iron);}
+   }
+   // Small chimney stacks with dark open flues and a cap supported above the opening.
+   if(l.type==='house'||index===3){const a=W*.27,b=D*.71;roof(a,b,top+.43,.56,.80,.62,material(0xa88c70,'brick'));roof(a,b,top+.85,.39,.025,.43,iron);for(const sign of [-1,1])roof(a+sign*.25,b,top+.94,.05,.18,.49,masonry);roof(a,b,top+1.06,.72,.10,.78,masonry);}
    // Rooftop equipment sits on the deck, never at the original uncut height.
    const roomW=Math.min(3.2,W*.35),roomD=Math.min(3.4,D*.23),roomB=D-roomD/2-.8,roomA=-W*.20;
    roof(roomA,roomB,top+.78,roomW,1.5,roomD,material(0xb4aa92,'plaster'));
    roof(roomA,roomB,top+1.59,roomW+.18,.12,roomD+.18,membrane);
+   // Access door, coping and vent slats keep the rooftop room from reading as a blank cube.
+   roof(roomA,roomB-roomD/2-.04,top+.64,.65,1.12,.045,wood);
+   for(let k=0;k<4;k++)roof(roomA+roomW*.28,roomB-roomD/2-.07,top+1.02+k*.10,.36,.035,.06,iron);
+   roof(roomA,roomB-roomD/2-.10,top+1.53,roomW+.25,.09,.23,masonry);
+
    const ventA=W*.29,ventB=D*.43;
    roof(ventA,ventB,top+.28,1.15,.50,.78,frameMat);roof(ventA,ventB,top+.59,1.28,.12,.90,iron);
    for(let k=0;k<5;k++)roof(ventA,ventB-.30+k*.14,top+.35,1.17,.04,.035,iron);
@@ -132,5 +172,6 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
   for(const b of buckets.values()){const geo=GU.mergeBufferGeometries(b.parts,false);if(!geo)continue;const m=new T.Mesh(geo,b.m);m.castShadow=b.shadow;m.receiveShadow=true;group.add(m);b.objects.forEach(o=>group.remove(o));b.parts.forEach(p=>p.dispose());}
  }
  build(modern,false);build(ruins,true);
- return{setEra(apoc){modern.visible=!apoc;ruins.visible=apoc;},validation};
+ const stats={drawCalls:ruins.children.length,triangles:ruins.children.reduce((sum,m)=>sum+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0)};
+ return{stats,setEra(apoc){modern.visible=!apoc;ruins.visible=apoc;},validation};
 }
