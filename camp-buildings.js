@@ -24,6 +24,17 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
  const baseBox=new T.BoxGeometry(1,1,1);
  function box(group,p,w,h,d,mat,ry=0,shadow=true){const g=baseBox.clone();g.scale(w,h,d);return add(group,g,mat,p,ry,shadow);}
  function bar(group,a,b,r,mat=iron){const av=new T.Vector3(...a),bv=new T.Vector3(...b),delta=bv.clone().sub(av);const m=add(group,new T.CylinderGeometry(r,r,delta.length(),6),mat,av.add(bv).multiplyScalar(.5).toArray());m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());return m;}
+ const boardedLots=new Set();let boardedWindows=0;
+ function boardWindow(group,l,a,bottom,height,width,seed){
+  boardedLots.add(l);boardedWindows++;
+  const rotation=Math.atan2(l.fu,-l.fv),axis=Math.cos(rotation)*l.tu+Math.sin(rotation)*l.tv,count=noise(seed,14)>.78?3:2;
+  const at=(u,o,y)=>[l.pu+l.tu*u+l.fu*o,y,-(l.pv+l.tv*u+l.fv*o)];
+  for(let k=0;k<count;k++){const cy=bottom+height*(count===3?.19+k*.30:.28+k*.40),length=width*(.88+noise(seed+k,24)*.16),thickness=.12+noise(seed,k+19)*.07,angle=(noise(seed+k,21)-.5)*.24;
+   const m=box(group,at(a,.175+k*.005,cy),length,thickness,.07,wood,rotation);m.rotateZ(angle*axis);
+   // Small nail heads sit at the actual ends of each angled board.
+   for(const sign of [-1,1])box(group,at(a+sign*length*.41*Math.cos(angle),.218+k*.005,cy+sign*length*.41*Math.sin(angle)),.025,.025,.014,iron,rotation,false);
+  }
+ }
  const foliageMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
  const vineMaterial=material(0x596044),interior=material(0x111c17),shardMaterial=material(0x75867c);
  function leaf(group,p,size,angle,color,rotation=0){const c=new T.Color(color),u=Math.cos(angle),v=Math.sin(angle),w=size*.32;
@@ -140,7 +151,7 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
        for(let k=0;k<4;k++)front(a+ww*.30,.11,bottom+h*(.12+k*.21),ww*.36,.028,.075,iron,false);
       }
       // A few broken shutters and boarded bays share the existing window opening.
-      if(damaged&&noise(col+index*11,f*2)>.74){for(let k=0;k<2;k++){const plank=front(a,.17,bottom+h*(.27+k*.4),ww+.1,.17,.08,wood);plank.rotateZ((k?.08:-.10));}}
+      if(damaged&&noise(col+index*11,f*2)>.64)boardWindow(group,l,a,bottom,h,ww,col+index*53+f*17);
      }
     }
    }
@@ -246,11 +257,27 @@ function buildCampBuildings({T,GU,scene,lots,doors,origin}){
    // Exposed slab edge and reinforcement belong only to a cut roof.
    if(cut){for(let k=0;k<5;k++){const a=-W*.33+k*W*.13;bar(group,at(a,-.3,top),at(a+.06,-.32,top+.45+noise(k,index)*.3),.016,iron);}front(0,.02,top-.09,W,.18,.14,material(0x857966,'brick'));}
   }
+  if(damaged){
+   // Extend the same real wooden boards to additional ordinary frontages across the neighbourhood.
+   // Atlas-painted and special façades are excluded: their openings do not share this window grid.
+   for(const l of lots){if(selected.includes(l)||l.type==='parking'||l.special||l.frente!==undefined||noise(l.pu,l.pv)<.40)continue;
+    const W=l.w-.15,house=l.fh>3.8,n=Math.max(1,Math.floor(W/(house?3.4:3))),cell=W/n,ww=cell*(house?.4:.68),height=l.cut===undefined?l.h:l.cut;
+    let boarded=0;const maximum=2+Math.floor(noise(l.pu+4,l.pv)*4);
+    for(let f=0;f<Math.min(l.fl,5)&&boarded<maximum;f++){
+     if(f===0&&l.shop)continue;const bottom=.15+f*l.fh+l.fh*(house?.16:.30),upper=.15+f*l.fh+l.fh*(house?.86:.84);if(upper>height-.45)continue;
+     for(let col=0;col<n&&boarded<maximum;col++){
+      if(noise(l.pu+col*13,l.pv+f*17)<.64)continue;const a=-W/2+(col+.5)*cell;
+      const entry=doors.some(d=>d.lot===l&&bottom<d.y+d.sy/2&&Math.abs(a-((d.x-l.pu)*l.tu+(-d.z-l.pv)*l.tv))<(ww+d.sx)/2+.15);if(entry)continue;
+      boardWindow(group,l,a,bottom,upper-bottom,ww,l.pu*.37+l.pv+f*17+col);boarded++;
+     }
+    }
+   }
+  }
   // Merge all static parts by material, retaining actual geometry and UVs.
   const buckets=new Map();for(const m of [...group.children]){m.updateMatrix();const key=m.material.uuid+':'+m.castShadow;if(!buckets.has(key))buckets.set(key,{m:m.material,shadow:m.castShadow,parts:[],objects:[]});const b=buckets.get(key),geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrix);b.parts.push(geo);b.objects.push(m);}
   for(const b of buckets.values()){const geo=GU.mergeBufferGeometries(b.parts,false);if(!geo)continue;const m=new T.Mesh(geo,b.m);m.castShadow=b.shadow;m.receiveShadow=true;group.add(m);b.objects.forEach(o=>group.remove(o));b.parts.forEach(p=>p.dispose());}
  }
  build(modern,false);build(ruins,true);
- const stats={drawCalls:ruins.children.length,triangles:ruins.children.reduce((sum,m)=>sum+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0)};
+ const stats={boardedBuildings:boardedLots.size,boardedWindows,drawCalls:ruins.children.length,triangles:ruins.children.reduce((sum,m)=>sum+(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3,0)};
  return{stats,setEra(apoc){modern.visible=!apoc;ruins.visible=apoc;},validation};
 }
