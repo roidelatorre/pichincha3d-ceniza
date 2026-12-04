@@ -102,6 +102,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="./camp-buildings.js"></script>
 <script src="./camp-streets.js"></script>
 <script src="./camp-vegetation.js"></script>
+<script src="./hero-motion.js"></script>
 <script>
 {
 const fig=document.getElementById('fig'),lblBox=document.getElementById('labels'),info=document.getElementById('info');
@@ -1005,7 +1006,7 @@ const hero=new T.Group();scene.add(hero);hero.visible=false;
  const arm=(s,sd)=>{const u=mkB('up'+s,chest,W(J.sh,sd)),f=mkB('fo'+s,u,W(J.el,sd)),h=mkB('ha'+s,f,W(J.wr,sd));return{sh:u,el:f,hd:h}};
  const leg=(s,sd)=>{const t=mkB('th'+s,hips,W(J.hip,sd)),k=mkB('sh'+s,t,W(J.kn,sd)),f=mkB('ft'+s,k,W(J.an,sd));return{th:t,kn:k,ft:f}};
  // El brazo del lado +x del modelo queda en -x al rotarlo: ese es el izquierdo (L)
- H.armL=arm('L',1);H.armR=arm('R',-1);H.legL=leg('L',1);H.legR=leg('R',-1);H.chest=chest;H.head=head;
+ H.armL=arm('L',1);H.armR=arm('R',-1);H.legL=leg('L',1);H.legR=leg('R',-1);H.hips=hips;H.spine=spine;H.chest=chest;H.head=head;H.motion=createHeroMotion();H.velocity={x:0,z:0};H.running=false;
  const skel=new T.Skeleton(bl);const B=new T.Group();hero.add(B);B.add(hips);H.body=B;
  // Segmentos óseos para repartir los pesos de la piel
  const segs=[];const seg=(a,b,bone)=>segs.push({a,b,bone:bi[bone]});
@@ -1046,8 +1047,8 @@ const free=(u,v)=>!blocked(u+.3,v)&&!blocked(u-.3,v)&&!blocked(u,v+.3)&&!blocked
 const groundAt=(u,v)=>{if(Math.abs(u-NS[iO].u)<8&&!EW.some(e=>Math.abs(v-e.v)<e.w/2+1))return .3;
  for(const s of slabs)if(Math.abs(u-s.x)<s.sx/2&&Math.abs(-v-s.z)<s.sz/2)return .15;for(const s of farSW)if(Math.abs(u-s.x)<s.sx/2&&Math.abs(-v-s.z)<s.sz/2)return .15;return 0};
 // Controles
-const keys={};let play=false,heroU=NS[iO].u-.6,heroV=66.5,heroY=.3,heroDir=0,phase=0,lastNear=null,nearT=0;
-const joy={x:0,y:0};
+const keys={};window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;joy.x=joy.y=0;});let play=false,heroU=NS[iO].u-.6,heroV=66.5,heroY=.3,heroDir=0,lastNear=null,nearT=0;
+const joy={x:0,y:0};document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=false;joy.x=joy.y=0;}});
 window.addEventListener('keydown',e=>{if(!play)return;const k=e.key.toLowerCase();keys[k]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(k==='escape')setPlay(false)});
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
 const joyEl=document.getElementById('joy'),knob=document.getElementById('knob'),hud=document.getElementById('hud'),bPlay=document.getElementById('bPlay');
@@ -1057,7 +1058,8 @@ const moveJoy=e=>{const r=joyEl.getBoundingClientRect(),dx=(e.clientX-r.left-r.w
 joyEl.addEventListener('pointermove',e=>{if(e.pointerId===jId)moveJoy(e)});
 const endJoy=()=>{jId=null;joy.x=joy.y=0;knob.style.transform=''};joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
 const bClub=document.getElementById('bClub');bClub.onclick=()=>{const c=hero.userData.club==='central'?'newells':'central';hero.userData.setClub(c);bClub.textContent='Camiseta: '+(c==='central'?'Central':'Newell’s')};
-const setPlay=on=>{play=on;hero.visible=on;bClub.style.display='none';bPlay.setAttribute('aria-pressed',on);bPlay.textContent=on?'Salir':'Caminar';joyEl.style.display=hud.style.display=on?'':'none';fig.classList.toggle('playing',on);if(fig.clientWidth<=600){hud.textContent='Joystick para caminar · Arrastrá para mirar';if(on)fig.scrollIntoView({block:'start'});}
+const HaltHeroMotion=()=>{for(const k in keys)keys[k]=false;endJoy();hero.userData.velocity.x=hero.userData.velocity.z=0;hero.userData.running=false;};
+const setPlay=on=>{play=on;hero.visible=on;bClub.style.display='none';bPlay.setAttribute('aria-pressed',on);bPlay.textContent=on?'Salir':'Caminar';if(!on){HaltHeroMotion();}joyEl.style.display=hud.style.display=on?'':'none';fig.classList.toggle('playing',on);if(fig.clientWidth<=600){hud.textContent='Joystick para caminar · Arrastrá para mirar';if(on)fig.scrollIntoView({block:'start'});}
  camera.fov=on?62:38;camera.updateProjectionMatrix();
  if(on){setSpin(false);fly=null;heroY=groundAt(heroU,heroV);hero.position.set(heroU,heroY,-heroV);ctl.minDistance=2.5;ctl.maxDistance=60;ctl.target.set(heroU,heroY+1.5,-heroV);
   const az=ctl.getAzimuthalAngle();camera.position.set(heroU+Math.sin(az)*7,heroY+4,-heroV+Math.cos(az)*7);renderer.domElement.focus();
@@ -1065,20 +1067,27 @@ const setPlay=on=>{play=on;hero.visible=on;bClub.style.display='none';bPlay.setA
  else{ctl.minDistance=4;ctl.maxDistance=1300}};
 renderer.domElement.tabIndex=0;bPlay.onclick=()=>setPlay(!play);
 const updateHero=dt=>{let f=0,s=0;if(keys['w']||keys['arrowup'])f+=1;if(keys['s']||keys['arrowdown'])f-=1;if(keys['d']||keys['arrowright'])s+=1;if(keys['a']||keys['arrowleft'])s-=1;f-=joy.y;s+=joy.x;
- const mag=Math.min(1,Math.hypot(f,s)),run=keys['shift']||Math.hypot(joy.x,joy.y)>.92,spd=(run?6.2:2.8)*mag;
- const H=hero.userData,B=H.body;
- if(mag>.05){const cx=ctl.target.x-camera.position.x,cz=ctl.target.z-camera.position.z,cl=Math.hypot(cx,cz)||1,fx=cx/cl,fz=cz/cl;
-  const mx=(fx*f-fz*s)/Math.max(1,Math.hypot(f,s)),mz=(fz*f+fx*s)/Math.max(1,Math.hypot(f,s));
-  const du=mx*spd*dt,dv=-mz*spd*dt;if(free(heroU+du,heroV))heroU+=du;if(free(heroU,heroV+dv))heroV+=dv;
-  const want=Math.atan2(-mx,-mz);let d=want-heroDir;d=Math.atan2(Math.sin(d),Math.cos(d));heroDir+=d*Math.min(1,dt*10);phase+=dt*(run?12.5:spd*2.6)*mag}
-  {const mv2=mag>.05,sw=mv2?Math.sin(phase):0,amp=run?.5:.42,k=mv2?1:0;
-  H.legL.th.rotation.x=sw*amp;H.legR.th.rotation.x=-sw*amp;
-  H.legL.kn.rotation.x=-k*Math.max(0,-Math.sin(phase-.6))*(run?.85:.55)-.03;H.legR.kn.rotation.x=-k*Math.max(0,Math.sin(phase-.6))*(run?.85:.55)-.03;
-  H.chest.rotation.y=sw*(run?.04:.07)*k;H.chest.rotation.x=mv2&&run?-.1:0;B.position.y=mv2?Math.abs(Math.cos(phase))*(run?.05:.03):Math.sin(clock*2)*.006;
-  H.armR.sh.rotation.x=-sw*amp*.7+(mv2?.03:.05);H.armR.el.rotation.x=.2+(run?.45:0)+(mv2?Math.max(0,sw)*.2:0);H.armR.sh.rotation.z=run?.16:.08;
-  const s=0;
-  H.armL.sh.rotation.x=sw*amp*.7+(mv2?.03:.05);H.armL.el.rotation.x=.2+(run?.45:0)+(mv2?Math.max(0,-sw)*.2:0);H.armL.sh.rotation.z=run?-.16:-.08;
-  H.head.rotation.y=mv2?0:Math.sin(clock*.45)*.5*(1-s);H.head.rotation.x=-s*.25;}
+ const raw=Math.hypot(f,s),mag=raw<.10?0:Math.min(1,raw),H=hero.userData,B=H.body;
+ const stick=Math.hypot(joy.x,joy.y);H.running=keys['shift']||stick>(H.running?.84:.94);
+ const run=!!H.running,targetSpeed=(run?6.2:2.8)*mag,velocity=H.velocity;
+ const cx=ctl.target.x-camera.position.x,cz=ctl.target.z-camera.position.z,cl=Math.hypot(cx,cz)||1,fx=cx/cl,fz=cz/cl;
+ const mx=mag?(fx*f-fz*s)/raw:0,mz=mag?(fz*f+fx*s)/raw:0,easeSpeed=1-Math.exp(-dt*(mag?9:14));
+ velocity.x+=(mx*targetSpeed-velocity.x)*easeSpeed;velocity.z+=(mz*targetSpeed-velocity.z)*easeSpeed;
+ if(!mag&&Math.hypot(velocity.x,velocity.z)<.025){velocity.x=0;velocity.z=0;}
+ const beforeU=heroU,beforeV=heroV,du=velocity.x*dt,dv=-velocity.z*dt;
+ if(free(heroU+du,heroV))heroU+=du;else velocity.x=0;
+ if(free(heroU,heroV+dv))heroV+=dv;else velocity.z=0;
+ const travelled=Math.hypot(heroU-beforeU,heroV-beforeV);
+ if(mag){const want=Math.atan2(-mx,-mz),d=Math.atan2(Math.sin(want-heroDir),Math.cos(want-heroDir));heroDir+=d*(1-Math.exp(-dt*12));}
+ const pose=stepHeroMotion(H.motion,{distance:travelled,dt,run,time:clock});
+ H.legL.th.rotation.x=pose.left.thigh;H.legL.kn.rotation.x=pose.left.knee;H.legL.ft.rotation.x=pose.left.ankle;
+ H.legR.th.rotation.x=pose.right.thigh;H.legR.kn.rotation.x=pose.right.knee;H.legR.ft.rotation.x=pose.right.ankle;
+ H.hips.rotation.y=pose.pelvisYaw;H.hips.rotation.z=pose.pelvisRoll;
+ H.chest.rotation.y=pose.chestYaw;H.chest.rotation.x=pose.chestLean;B.position.y=pose.bodyY;B.position.x=pose.bodyX;
+ H.armL.sh.rotation.x=pose.armL;H.armR.sh.rotation.x=pose.armR;
+ H.armL.el.rotation.x=pose.elbowL;H.armR.el.rotation.x=pose.elbowR;
+ H.armL.sh.rotation.z=-pose.armSpread;H.armR.sh.rotation.z=pose.armSpread;
+ H.head.rotation.y=pose.headYaw;H.head.rotation.x=pose.headPitch;
  const gy=groundAt(heroU,heroV);heroY+=(gy-heroY)*Math.min(1,dt*12);
  const old=hero.position.clone();hero.position.set(heroU,heroY,-heroV);hero.rotation.y=heroDir;
  const dlt=hero.position.clone().sub(old);camera.position.add(dlt);ctl.target.set(heroU,heroY+1.5,-heroV);

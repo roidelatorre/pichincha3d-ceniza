@@ -19,6 +19,7 @@ WASD o flechas para caminar, Shift para correr, arrastrar para girar. Los botone
 - `camp-buildings.js`: edificios frente al refugio.
 - `camp-streets.js`: calles y veredas, desgaste y corredores transitables.
 - `camp-vegetation.js`: árboles y vegetación local.
+- `hero-motion.js`: zancada, apoyos y transiciones del personaje a partir de la distancia recorrida.
 - `fuentes/`: originales de texturas y gráficos.
 - `tools/`: herramientas para reconstruir atlas y una prueba básica sin navegador.
 
@@ -27,3 +28,11 @@ Consultar `LEEME_PARA_IA.md` para el contexto original del escenario.
 ## Publicación
 
 Sitio estático, sin compilación ni dependencias de servidor. `vercel.json` sirve la raíz del proyecto.
+
+## Comprobar la animación
+
+```sh
+node tools/test-hero-motion.cjs
+```
+
+Comprueba el alcance de las piernas, el apoyo, la cadencia independiente de la frecuencia de pantalla y el reposo al quedar bloqueado.
