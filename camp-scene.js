@@ -53,7 +53,16 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
   // Roof panels and lower sidewalls are separate fabric sheets, not a solid prism.
   for(const sign of [-1,1]){
    surface(12,20,(s,t)=>[x+sign*(w/2+.1)*s,ground+peak-(peak-eave)*s-.12*Math.sin(Math.PI*s)*Math.sin(Math.PI*t)+.018*Math.sin(t*40)*s,Z(back+length*t)],fabric(color));
-   if(eave>.1)surface(18,6,(s,t)=>[x+sign*(w/2+.025*Math.sin(s*35)*t),ground+.035+(eave-.035)*t,Z(back+length*s)],fabric(color));
+   if(eave>.1){
+    const wall=(s,t)=>[x+sign*(w/2+.07*Math.sin(s*24)*Math.sin(Math.PI*t)),ground+.035+(eave-.035)*t,Z(back+length*s)];
+    for(const [s0,s1,t0,t1]of [[0,.34,0,1],[.66,1,0,1],[.34,.66,0,.34],[.34,.66,.81,1]])surface(10,6,(s,t)=>wall(s0+(s1-s0)*s,t0+(t1-t0)*t),fabric(color));
+    // Real recessed ventilation opening with a rolled flap, not a painted window.
+    const insetX=x+sign*(w/2-.065),low=ground+.035+(eave-.035)*.34,high=ground+.035+(eave-.035)*.81;
+    surface(6,4,(s,t)=>[insetX,low+(high-low)*t,Z(back+length*(.34+.32*s))],fabric(0x252d23));
+    for(let q=1;q<9;q++)beam([insetX,low,Z(back+length*(.34+.032*q))],[insetX,high,Z(back+length*(.34+.032*q))],.006,0x5c6652);
+    const flap=mesh(new T.CylinderGeometry(.065,.065,length*.35,10),fabric(0xa29a77),x+sign*(w/2+.07),high+.04,Z(v));flap.rotation.x=Math.PI/2;
+    for(const f of [.37,.63])rope([[x+sign*(w/2+.08),high+.11,Z(back+length*f)],[x+sign*(w/2+.15),high-.11,Z(back+length*f)]]);
+   }
    // Front curtains leave a real open doorway. The rolled edges stand away from the jamb.
    surface(6,10,(s,t)=>[x+sign*(.45+(w/2-.45)*s),ground+.025+(peak-(peak-eave)*(.45+(w/2-.45)*s)/(w/2)-.025)*t,Z(front)+.06*Math.sin(t*9+s*7)],fabric(color));
    beam([x+sign*.46,ground+.04,Z(front)],[x+sign*.46,ground+peak-.38,Z(front)],.055,fabric(color));
@@ -67,6 +76,17 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
   const bed=mesh(new T.SphereGeometry(1,12,8),fabric(0x8d8669),x+w*.23,ground+.17,Z(v));bed.scale.set(w*.2,.13,length*.36);
   const pillow=mesh(new T.SphereGeometry(1,10,6),fabric(0xc4b9a0),x+w*.23,ground+.29,Z(back+.6));pillow.scale.set(.3,.10,.2);
   for(const s of [-1,1]){const boot=mesh(new T.SphereGeometry(1,8,6),0x342d26,x+s*.15,ground+.1,Z(front-.25));boot.scale.set(.1,.12,.2);}
+  // Sewn roof panels and tension seams follow the same sag as the canvas.
+  for(const sign of [-1,1])for(const t of [.07,.32,.64,.93]){
+   const pts=[];for(let j=0;j<=8;j++){const s=j/8;pts.push([x+sign*(w/2+.1)*s,ground+peak-(peak-eave)*s-.12*Math.sin(Math.PI*s)*Math.sin(Math.PI*t)+.014,Z(back+length*t)]);}
+   rope(pts);
+  }
+  // Folded entrance ties and a repaired cloth patch sit off the canvas surface.
+  for(const sign of [-1,1]){
+   const tie=mesh(new T.TorusGeometry(.055,.014,4,10),0x5b5943,x+sign*(w/2-.08),ground+eave+.05,Z(front));
+   rope([[x+sign*(w/2-.08),ground+eave,Z(front)],[x+sign*(w/2+.2),ground+eave-.19,Z(front+.12)],[x+sign*(w/2+.35),ground+eave-.1,Z(front+.17)]]);
+  }
+  if(w>3)surface(6,8,(s,t)=>{const a=.45+s*.25,b=.32+t*.18;return[x+(w/2+.1)*a,ground+peak-(peak-eave)*a-.12*Math.sin(Math.PI*a)*Math.sin(Math.PI*b)+.025,Z(back+length*b)];},fabric(0x9a9270));
   blocks.push([x-w/2-.1,x+w/2+.1,back-.1,front+.1]);
  }
  tent(4.3,63,3.4,5.4,1.25,2.65,0x777b4e);
@@ -112,7 +132,7 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
  const handle=mesh(new T.TorusGeometry(.29,.014,5,18,Math.PI),0x292d28,U(0),ground+1.27,Z(72));
  for(const [a,L] of [[.4,2.2],[2.2,1.8],[3.9,2.1]]){const cx=U(Math.cos(a)*2.5),cz=Z(72+Math.sin(a)*2.5),dx=Math.cos(a+Math.PI/2)*L/2,dz=Math.sin(a+Math.PI/2)*L/2;beam([cx-dx,ground+.21,cz-dz],[cx+dx,ground+.21,cz+dz],.21,wood);}
  // Supplies are grouped at the shelters, away from the open walking corridor.
- function crate(du,v,y=0){const x=U(du);for(const s of [-1,1])for(let k=0;k<4;k++){box(.68,.105,.035,wood,x,ground+y+.10+k*.12,Z(v+s*.3));box(.035,.105,.6,wood,x+s*.34,ground+y+.10+k*.12,Z(v));}for(const s of [-1,1])box(.06,.54,.64,wood,x+s*.24,ground+y+.28,Z(v));box(.65,.04,.58,0x393629,x,ground+y+.05,Z(v));}
+ function crate(du,v,y=0){y+=.18;const x=U(du);for(const s of [-1,1])for(let k=0;k<4;k++){box(.68,.105,.035,wood,x,ground+y+.10+k*.12,Z(v+s*.3));box(.035,.105,.6,wood,x+s*.34,ground+y+.10+k*.12,Z(v));}for(const s of [-1,1])box(.06,.54,.64,wood,x+s*.24,ground+y+.28,Z(v));box(.65,.04,.58,0x393629,x,ground+y+.05,Z(v));}
  for(const [du,v,n] of [[6.3,52,3],[-6.5,90,2],[2.4,99,2],[6.4,74,2]])for(let k=0;k<n;k++)crate(du+(k%2)*.08,v,k*.54);
  for(const [du,v,color] of [[-1.7,44,0x54717a],[-1.9,45.2,0x53696a],[6.6,92,0x8a6142]]){const x=U(du);cylinder(.31,.32,.9,metal(color),x,ground+.45,Z(v));for(const h of [.16,.72])cylinder(.325,.325,.035,0x4f5146,x,ground+h,Z(v));}
  const kitchenX=U(4.6),kitchenV=75;for(let i=0;i<5;i++)box(.35,.065,.9,wood,kitchenX-.72+i*.36,ground+.85,Z(kitchenV));for(const a of [-.78,.78])for(const b of [-.35,.35])beam([kitchenX+a,ground,Z(kitchenV+b)],[kitchenX+a,ground+.85,Z(kitchenV+b)],.035,wood);
@@ -146,6 +166,51 @@ function buildCenizaCamp({T,GU,parent,origin,blocks,fires}){
   for(let k=0;k<2;k++){const m=box(.055,.12,1.7,wood,x+.29,ground+.69+k*.19,Z(v));m.rotation.z=-.10;}
   const broken=box(.095,.04,.68,wood,x-.12,ground+.03,Z(v-.58),.35);broken.rotation.x=.04;
   blocks.push([x-.34,x+.38,v-.95,v+.95]);
+ }
+ // Storage sits on real slatted pallets, with stacked supplies rather than scattered flat props.
+ function pallet(du,v,w=1.65,d=1.25){
+  const x=U(du);for(const z of [-d*.36,d*.36])box(w,.12,.12,wood,x,ground+.08,Z(v+z));
+  for(let k=0;k<7;k++)box(w/7-.025,.055,d,wood,x-w/2+(k+.5)*w/7,ground+.17,Z(v));
+ }
+ for(const [du,v] of [[6.25,52],[-6.4,90],[6.3,74]])pallet(du,v);
+ // A supported repair bench, tool tray, vice and loose salvaged parts form one work area.
+ {const du=-5.65,v=75.3,x=U(du);pallet(du,v,2.4,1.8);
+  for(const a of [-.86,.86])for(const b of [-.35,.35])box(.095,.88,.095,wood,x+a,ground+.64,Z(v+b));
+  for(let k=0;k<5;k++)box(1.95,.07,.17,wood,x,ground+1.13,Z(v-.36+k*.18));
+  for(const side of [-1,1])beam([x+side*.84,ground+.3,Z(v-.35)],[x-side*.84,ground+.97,Z(v-.35)],.025,0x555345);
+  box(.31,.08,.27,metal(0x626c68),x+.61,ground+1.21,Z(v+.18));
+  box(.08,.18,.23,metal(0x555b53),x+.67,ground+1.28,Z(v+.18));
+  beam([x-.62,ground+1.18,Z(v-.2)],[x-.06,ground+1.19,Z(v+.05)],.024,0xa79770);
+  box(.14,.08,.085,metal(0x65685d),x-.61,ground+1.20,Z(v-.2),.4);
+  for(let k=0;k<3;k++){const m=mesh(new T.TorusGeometry(.10+k*.013,.022,5,12),metal(0x76786a),x-.25+k*.25,ground+1.19,Z(v+.18));m.rotation.x=Math.PI/2;}
+  // Lower shelf and open canvas tool bag with straps.
+  box(1.6,.06,.55,wood,x,ground+.46,Z(v));
+  const bag=mesh(new T.SphereGeometry(1,10,7),fabric(0x807759),x-.25,ground+.65,Z(v));bag.scale.set(.48,.19,.29);
+  for(const dx of [-.48,-.1])box(.045,.31,.52,fabric(0x484f3b),x+dx,ground+.64,Z(v));
+  blocks.push([x-1.25,x+1.25,v-1,v+1]);
+ }
+ // Cut firewood has bark, pale ends and a stack with gravity and supports.
+ {const du=-5.9,v=72,x=U(du);pallet(du,v,1.8,1.25);
+  for(let row=0;row<3;row++)for(let k=0;k<5-row;k++){
+   const xx=x-.66+k*.32+row*.15,yy=ground+.34+row*.25;
+   beam([xx,yy,Z(v-.49)],[xx+.025,yy+.015,Z(v+.49)],.15,wood);
+   for(const sign of [-1,1]){const end=mesh(new T.CircleGeometry(.123,10),0xa8946e,xx,yy,Z(v+sign*.495));if(sign===1)end.rotation.y=Math.PI;}
+  }
+  blocks.push([x-.95,x+.95,v-.7,v+.7]);
+ }
+ // Water collected beside the kitchen: open barrel, rim, recessed water and a bucket.
+ {const x=U(6.4),v=77;
+  const barrel=mesh(new T.CylinderGeometry(.34,.31,.88,16,1,true),metal(0x56716c),x,ground+.46,Z(v));
+  for(const y of [.10,.70,.91]){const ring=mesh(new T.TorusGeometry(.335,.024,5,16),0x4b534b,x,ground+y,Z(v));ring.rotation.x=Math.PI/2;}
+  const water=mesh(new T.CircleGeometry(.318,18),0x394a3e,x,ground+.79,Z(v));water.rotation.x=-Math.PI/2;
+  const bucket=mesh(new T.CylinderGeometry(.15,.11,.25,12,1,true),metal(0x91958a),x-.57,ground+.14,Z(v+.12));
+  const handle=mesh(new T.TorusGeometry(.15,.012,4,12,Math.PI),0x555c51,x-.57,ground+.29,Z(v+.12));
+  blocks.push([x-.85,x+.45,v-.45,v+.5]);
+ }
+ // Sleeping equipment has rolled volume, straps and visible depth at the tent entrance.
+ for(const [du,v]of [[5.15,65.1],[-3.7,62.1]]){
+  const x=U(du),roll=mesh(new T.CylinderGeometry(.16,.16,.72,12),fabric(0x8d876b),x,ground+.20,Z(v));roll.rotation.z=Math.PI/2;
+  for(const a of [-.24,.24]){const strap=mesh(new T.TorusGeometry(.167,.018,4,12),fabric(0x4a503d),x+a,ground+.2,Z(v));strap.rotation.y=Math.PI/2;}
  }
  fires.push([origin,ground+.35,-72,.55]);
  // Merge static meshes sharing a material. Detail does not imply one draw call per plank.

@@ -98,11 +98,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
-<script src="./camp-scene.js"></script>
+<script src="./camp-scene.js?v=refuge-depth-20261205"></script>
 <script src="./camp-buildings.js?v=shop-abandonment-20261204b"></script>
 <script src="./camp-streets.js"></script>
 <script src="./sidewalk-trees.js?v=20261204b"></script>
-<script src="./camp-vegetation.js?v=continuous-trunks-20261204"></script>
+<script src="./camp-vegetation.js?v=grass-islands-20261205"></script>
 <script src="./hero-motion.js"></script>
 <script src="./shop-furniture.js?v=20261204"></script>
 <script src="./shop-planters.js?v=20261204"></script>
@@ -824,7 +824,9 @@ const wreck=[];
 for(let q=0;q<30;q++){let x,z,ry;if(rnd()<.5){const s=NS[iL+(rnd()*4|0)];x=s.u+R(-s.w/2+1.5,s.w/2-1.5);const v=R(ZV1+5,ZV2-5);z=-v;ry=Math.PI/2+R(-.5,.5)}else{const e=EW[jS+(rnd()*3|0)];z=-(e.v+R(-e.w/2+1.2,e.w/2-1.2));x=R(ZU1+6,ZU2-6);ry=R(-.5,.5)+(rnd()<.5?Math.PI:0)}
  const f=rnd();wreck.push({x,y:f<.12?1.55:f<.25?.92:0,z,ry,rz:f<.12?Math.PI:f<.25?Math.PI/2:R(-.05,.05),c:pick(rust)})}
 for(const dv of[-4.5,0,4.5])wreck.push({x:424+R(-.6,.6),y:0,z:-(EW[jS+1].v+dv),ry:Math.PI/2+R(-.2,.2),c:pick(rust)});
-placeCars(wreck);
+// Keep incidental wrecks out of the refuge. One grounded salvage car sits at the curb.
+placeCars(wreck.filter(w=>!(Math.abs(w.x-NS[iO].u)<9&&-w.z>32&&-w.z<118)));
+placeCars([{t:'hatch',x:NS[iO].u-19.55,z:-63.8,ry:Math.PI/2,rz:0}]);
 // Barricadas: Jujuy, Oroño y Pueyrredón
 const crates=[],bags=[],jersey=[],barrels=[],toxic=[];
 for(let q=0;q<18;q++)crates.push({x:419+R(-1.5,1.5),y:.6+(q%3)*1.1,z:-(EW[jS+1].v+R(-6,6)),ry:R(0,1),sx:R(1,1.5),sy:1.1,sz:R(1,1.4),c:pick([0x7a5a3e,0x6b4f35,0x8a6a4a])});
@@ -959,6 +961,7 @@ let fly=null;
 const flyTo=(p,t,title,desc)=>{setSpin(false);fly={t0:performance.now(),p0:camera.position.clone(),t1:ctl.target.clone(),p:new T.Vector3(...p),t:new T.Vector3(...t)};if(title)show(title,desc)};
 const corner=(i,j,du,dv,h)=>{const u=NS[i].u,v=EW[j].v;return{p:[u+du,h,-(v+dv)],t:[u,2,-v]}};
 const VIEWS=[
+ ['Auto junto al refugio',{p:[NS[iO].u-12,3.4,-58],t:[NS[iO].u-19.55,.8,-63.8]},'Vehículo abandonado junto al cordón, sobre sus ruedas y fuera del paso al campamento.'],
  ['Árboles de Alvear',{p:[508,6.4,-184],t:[519,3.8,-198]},'Troncos curvos, ramas irregulares y hojas secas en los canteros existentes.'],
  ['Locales de Pichincha',{p:[510,4,-190],t:[522,1.8,-197]},'Persianas oxidadas, puertas con tablas y carteles gastados; veredas despejadas.'],
  ['Azotea junto al campamento',{p:[NS[iO].u-7,50,-124],t:[NS[iO].u-36,35.8,-106]},'Juntas gastadas, escombros junto al pretil y plantas naciendo de las grietas.'],
@@ -1054,6 +1057,7 @@ corners.forEach(c=>{block(Math.min(c.cu,c.cu+c.su*c.cs)+.2,Math.max(c.cu,c.cu+c.
 block(585,619.5,10,34);block(416.5,426,132,148,2);
 campBlocks.forEach(([u1,u2,v1,v2])=>block(Math.min(u1,u2),Math.max(u1,u2),v1,v2,2));block(NS[iO].u-1.2,NS[iO].u+1.2,70.8,73.2,2);
 campStreetDetails.solids.forEach(rect=>block(...rect,2));
+block(NS[iO].u-20.45,NS[iO].u-18.65,61.75,65.85,2);
 abandonedShopFurniture.solids.forEach(rect=>block(...rect,2));
 abandonedShopPlanters.solids.forEach(rect=>block(...rect,2));
 const blocked=(u,v)=>{const a=Math.floor((u-ZU1)/GS),b=Math.floor((v-ZV1)/GS);if(a<0||b<0||a>=GW||b>=GH||u<ZU1+1||u>ZU2-1||v<ZV1+1||v>ZV2-1)return true;const g=grid[b*GW+a];return g===1||(g===2&&era==='apoc')};

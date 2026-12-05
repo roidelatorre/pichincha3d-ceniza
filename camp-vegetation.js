@@ -45,17 +45,44 @@ function buildCampVegetation({T,GU,parent,origin,trees,blocks=[]}){
  for(const side of [-1,1])for(let v=34;v<117;v+=range(1.7,3.4)){const u=O+side*range(6.7,7.65);if(!safe(u,v,.3))continue;
   for(let k=0;k<6;k++){const a=k*1.05+random()*.3,h=range(.22,.48),x=u+range(-.15,.15),z=-v+range(-.15,.15);segment(new T.Vector3(x,.30,z),new T.Vector3(x+Math.cos(a)*.16,.30+h,z+Math.sin(a)*.16),.007,.002,0x85815a);for(let j=0;j<4;j++)leaf(x+Math.cos(a)*j*.04,.34+h*j/4,z+Math.sin(a)*j*.04,range(.10,.18),a+(j%2?1:-1),-.03,greens[j]);}
  }
- // Small, irregular tussocks interrupt the flat turf; the central trail and shelter entrances stay clear.
- for(let q=0;q<190;q++){const u=O+(q%2?-1:1)*range(2.2,7.5),v=range(34,116);if(!safe(u,v,.24))continue;
-  for(let k=0;k<7;k++){const x=u+range(-.16,.16),z=-v+range(-.16,.16),a=range(0,6.28),h=range(.12,.35),bend=range(.06,.17),width=range(.008,.018),c=new T.Color(greens[(q+k)%5]);
-   const rows=[];for(let j=0;j<3;j++){const t=j/2,px=x+Math.cos(a)*bend*t*t,pz=z+Math.sin(a)*bend*t*t;rows.push([[px-Math.sin(a)*width*(1-t),.325+h*t,pz+Math.cos(a)*width*(1-t)],[px+Math.sin(a)*width*(1-t),.325+h*t,pz-Math.cos(a)*width*(1-t)]]);}
-   for(let j=0;j<2;j++)for(const p of [rows[j][0],rows[j+1][0],rows[j][1],rows[j][1],rows[j+1][0],rows[j+1][1]]){leafP.push(...p);leafC.push(c.r,c.g,c.b);}
+ // Dense, irregular islands of bent grass: actual silhouettes at walking-camera height.
+ // One merged mesh, opaque folded blades, no animation or per-blade shadows.
+ let grassClumps=0;
+ function blade(x,z,y,h,a,w,bend,color){
+  const c=new T.Color(color),rows=[];
+  for(let j=0;j<5;j++){const t=j/4,px=x+Math.cos(a)*bend*t*t,pz=z+Math.sin(a)*bend*t*t,ww=w*(1-t)*(.65+Math.sin(t*Math.PI)*.5);
+   rows.push([[px-Math.sin(a)*ww,y+h*t-h*.16*t*t*t,pz+Math.cos(a)*ww],[px+Math.sin(a)*ww,y+h*t-h*.16*t*t*t,pz-Math.cos(a)*ww]]);}
+  for(let j=0;j<4;j++)for(const [idx,side] of [[j,0],[j+1,0],[j,1],[j,1],[j+1,0],[j+1,1]]){
+   leafP.push(...rows[idx][side]);const f=.65+.35*idx/4;leafC.push(c.r*f,c.g*f,c.b*f);
   }
  }
+ const grassColors=[0x737448,0x91915b,0xa39563,0x626c42,0xb3a477,0x4d603c];
+ function tussock(u,v,y,r=.28){
+  if(!safe(u,v,r+.12))return;grassClumps++;
+  for(let k=0;k<20;k++){const a=range(0,6.28),d=range(0,r),h=range(.23,.69);
+   blade(u+Math.cos(a)*d,-v+Math.sin(a)*d,y,h,a,range(.018,.036),range(.12,.32),grassColors[k%6]);}
+  // Low rosettes break up the uniform grass silhouette.
+  if(grassClumps%3===0)for(let k=0;k<8;k++)leaf(u,y+.07,-v,range(.24,.43),k*.785+range(-.2,.2),range(.06,.17),greens[k%5]);
+ }
+ // Plant in connected irregular islands; leave the existing centre trail and camp entrances open.
+ for(const side of [-1,1])for(let v=34;v<117;v+=.85){
+  for(let band=0;band<5;band++){const u=O+side*(2.35+band*1.04+range(-.35,.35));
+   const island=Math.sin(v*.39+band*1.7)+Math.cos(v*.17-band);
+   if(island<-.55||random()<.12)continue;tussock(u,v+range(-.3,.3),.329,range(.19,.36));}
+ }
+ // Grounded weeds at tree pits and building feet, never across the walking strip.
+ for(const t of local)for(let k=0;k<11;k++){const a=k*6.28/11;tussock(t.x+Math.cos(a)*.34,-t.z+Math.sin(a)*.34,.195,.10);}
+ for(const side of [-1,1])for(let v=34;v<117;v+=1.2){
+  if(Math.sin(v*.43)<-.35)continue;tussock(O+side*24.82,v,.19,.13);
+  tussock(O+side*7.48,v+range(-.3,.3),.329,.22);
+ }
+ // Fallen folded leaves and bleached stems collect among the clumps and at the grass edge.
+ for(let k=0;k<1300;k++){const u=O+(k%2?-1:1)*range(2.3,7.7),v=range(33,117);if(!safe(u,v,.12))continue;
+  leaf(u,.336,-v,range(.08,.17),range(0,6.28),range(.008,.027),[0x9c8050,0x7a6846,0xb09c6b][k%3]);}
  const barkCanvas=document.createElement('canvas');barkCanvas.width=128;barkCanvas.height=512;const bc=barkCanvas.getContext('2d');bc.fillStyle='#d0c5ac';bc.fillRect(0,0,128,512);
  for(let k=0;k<1250;k++){bc.fillStyle=k%3?'rgba(50,43,31,.13)':'rgba(241,225,184,.19)';bc.fillRect(random()*128,random()*512,range(.4,2.2),range(3,38));}
  const barkTexture=new T.CanvasTexture(barkCanvas);barkTexture.anisotropy=4;
  if(wood.length){const geo=GU.mergeBufferGeometries(wood,false);geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,map:barkTexture}));m.castShadow=true;m.receiveShadow=true;group.add(m);wood.forEach(g=>g.dispose());}
  if(leafP.length){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(leafP,3));geo.setAttribute('color',new T.Float32BufferAttribute(leafC,3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}));m.receiveShadow=true;group.add(m);}
- return{treeCount:local.length};
+ return{treeCount:local.length,grassClumps};
 }
